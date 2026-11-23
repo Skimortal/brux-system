@@ -3,10 +3,12 @@
 namespace App\Twig;
 
 use App\Calendar\CalendarQuery;
+use App\Service\AppSettings;
 use App\Service\WebsiteContent;
 use App\Service\WordPressPushService;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFilter;
 use Twig\TwigFunction;
@@ -18,6 +20,8 @@ final class AppExtension extends AbstractExtension
         private readonly WordPressPushService $push,
         private readonly RequestStack $requests,
         private readonly WebsiteContent $content,
+        private readonly AppSettings $settings,
+        private readonly AuthorizationCheckerInterface $auth,
     ) {
     }
 
@@ -40,6 +44,8 @@ final class AppExtension extends AbstractExtension
             new TwigFunction('wordpress_connected', fn (): bool => $this->push->isConfigured()),
             // heading => HTML of a production's website texts, for reading in the app
             new TwigFunction('website_sections', $this->content->readableSections(...)),
+            // the administrators' notepad; nobody else gets its text, whatever the template does
+            new TwigFunction('leadership_notes', fn (): ?array => $this->auth->isGranted('ROLE_ADMIN') ? $this->settings->leadershipNotes() : null),
         ];
     }
 
