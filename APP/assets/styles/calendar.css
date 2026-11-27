@@ -496,13 +496,11 @@ details.website-info:not([open]) { gap: 0; }
 .feed-box[open] > summary.feed-toggle { margin-bottom: 12px; }
 .feed-box > div { padding: 0 !important; }
 
-/* the administrators' notepad above the todos */
-.notes-block .side-block-head { background: var(--ink); }
-.notes-block .notes-toggle { margin-left: auto; color: inherit; background: transparent; }
-.notes-block .notes-toggle svg { transition: transform .15s; }
-.notes-block.is-collapsed .notes-toggle svg { transform: rotate(-90deg); }
-.notes-block.is-collapsed .notes-body { display: none; }
-.notes-body { padding: 0 18px 12px; }
-.notes-body textarea { width: 100%; min-height: 120px; resize: vertical; font: inherit; line-height: 1.45; }
+/* the management's notes on a production (production page, performance panel) */
+.notes-head h2 { display: flex; align-items: center; gap: 8px; }
+.notes-body { padding-top: 12px; }
+.notes-body textarea { width: 100%; min-height: 110px; resize: vertical; font: inherit; line-height: 1.45; }
 .notes-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
 .notes-foot .is-error { color: var(--danger-ink); }
+.leadership-note { background: #fff8e6; border: 1px solid #f1dfae; border-radius: var(--radius-lg); padding: 10px 12px; }
+.leadership-note p { margin: 4px 0 0; white-space: pre-line; }

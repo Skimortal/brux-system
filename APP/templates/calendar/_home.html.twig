@@ -3,24 +3,6 @@
 {% set available = keys|filter(k => k.status(now).value == 'available') %}
 {% set lost = keys|filter(k => k.status(now).value == 'lost') %}
 <div class="side-scroll">
-    {% set notes = is_granted('ROLE_ADMIN') ? leadership_notes() : null %}
-    {% if notes is not null %}
-        <section class="side-block notes-block" aria-labelledby="notes-title" data-controller="collapse" data-collapse-key-value="leadership-notes">
-            <div class="side-block-head">
-                <h2 id="notes-title">{{ ux_icon('lucide:lock') }} Notizen <span class="count">nur Leitung</span></h2>
-                <button class="btn btn-ghost btn-icon btn-xs notes-toggle" type="button" data-action="collapse#toggle" data-collapse-target="button" aria-expanded="true" aria-label="Notizen ein- oder ausklappen" title="Ein- oder ausklappen">{{ ux_icon('lucide:chevron-down') }}</button>
-            </div>
-            <form class="notes-body" method="post" action="{{ path('app_leadership_notes') }}" data-turbo-frame="_top" data-controller="notes-autosave" data-action="submit->notes-autosave#save">
-                <input type="hidden" name="_token" value="{{ csrf_token('leadership-notes') }}">
-                <input type="hidden" name="_return" value="{{ return_url }}">
-                <textarea class="input" name="notes" rows="6" placeholder="Infos, die nur euch beiden betreffen. Wird automatisch gespeichert." aria-label="Notizen nur für die Leitung" data-notes-autosave-target="field" data-action="input->notes-autosave#changed blur->notes-autosave#save">{{ notes.text }}</textarea>
-                <div class="notes-foot">
-                    <span class="small muted" data-notes-autosave-target="status">{{ notes.saved ? 'Gespeichert · ' ~ notes.saved : 'Nur für Konten mit Admin-Rechten sichtbar.' }}</span>
-                    <button class="btn btn-ghost btn-xs" type="submit">Speichern</button>
-                </div>
-            </form>
-        </section>
-    {% endif %}
     <section class="side-block" aria-labelledby="todos-title">
         <div class="side-block-head">
             <h2 id="todos-title">{{ ux_icon('lucide:list-todo') }} Todos <span class="count">{{ todo_count }}</span></h2>

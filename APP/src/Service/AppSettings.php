@@ -16,8 +16,6 @@ class AppSettings
     private const DIGEST_ENABLED = 'digest_enabled';
     private const DIGEST_HOUR = 'digest_hour';
     private const DEFAULT_DIGEST_HOUR = 17;
-    private const LEADERSHIP_NOTES = 'leadership_notes';
-    private const LEADERSHIP_NOTES_SAVED = 'leadership_notes_saved';
 
     public function __construct(
         private readonly SettingRepository $settings,
@@ -62,29 +60,6 @@ class AppSettings
         $this->store(self::DIGEST_ENABLED, $enabled ? '1' : '0');
         $this->store(self::DIGEST_HOUR, (string) max(0, min(23, $hour)));
         $this->em->flush();
-    }
-
-    /**
-     * The notepad only the administrators see, and who saved it when.
-     *
-     * @return array{text: string, saved: ?string}
-     */
-    public function leadershipNotes(): array
-    {
-        return [
-            'text' => (string) $this->settings->find(self::LEADERSHIP_NOTES)?->getValue(),
-            'saved' => $this->settings->find(self::LEADERSHIP_NOTES_SAVED)?->getValue(),
-        ];
-    }
-
-    public function setLeadershipNotes(string $text, string $savedBy, \DateTimeInterface $at): string
-    {
-        $saved = $at->format('d.m.Y H:i') . ($savedBy !== '' ? ' · ' . $savedBy : '');
-        $this->store(self::LEADERSHIP_NOTES, $text);
-        $this->store(self::LEADERSHIP_NOTES_SAVED, $saved);
-        $this->em->flush();
-
-        return $saved;
     }
 
     private function store(string $name, string $value): void

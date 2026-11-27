@@ -222,6 +222,19 @@
     </div>
 
     <aside class="stack-lg">
+        {% if not is_new and is_granted('ROLE_ADMIN') %}
+            <section class="card notes-card" id="notiz-leitung">
+                <div class="card-head notes-head"><h2>{{ ux_icon('lucide:lock') }} Interne Notiz <span class="badge">nur Leitung</span></h2></div>
+                <form class="card-body notes-body" method="post" action="{{ path('app_production_leadership_notes', {id: production.id}) }}" data-turbo="false" data-controller="notes-autosave" data-action="submit->notes-autosave#save">
+                    <input type="hidden" name="_token" value="{{ csrf_token('leadership-notes-' ~ production.id) }}">
+                    <textarea class="input" name="notes" rows="5" placeholder="Z. B. Abrechnung oder Sonderdeal mit der Gruppe. Nur für Konten mit Admin-Rechten sichtbar, wird automatisch gespeichert." aria-label="Interne Notiz, nur für die Leitung" data-notes-autosave-target="field" data-action="input->notes-autosave#changed blur->notes-autosave#save">{{ production.leadershipNotes }}</textarea>
+                    <div class="notes-foot">
+                        <span class="small muted" data-notes-autosave-target="status">{{ production.leadershipNotesSaved ? 'Gespeichert · ' ~ production.leadershipNotesSaved : 'Sehen nur Konten mit Admin-Rechten.' }}</span>
+                        <button class="btn btn-ghost btn-xs" type="submit">Speichern</button>
+                    </div>
+                </form>
+            </section>
+        {% endif %}
         {% if cal %}
             <turbo-frame id="production-calendar" data-turbo-action="advance">
                 <section class="card prod-cal">

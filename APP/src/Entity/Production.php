@@ -94,6 +94,14 @@ class Production extends Base
     #[ORM\Column(length: 20, options: ['default' => 'draft'])]
     private string $websiteStatus = 'draft';
 
+    /** Notes only the administrators (the management) see, e.g. a special deal on the fee. Never sent anywhere. */
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $leadershipNotes = null;
+
+    /** Who saved the management notes when, e.g. "27.11.2026 14:03 · Lukas Ladner". */
+    #[ORM\Column(length: 160, nullable: true)]
+    private ?string $leadershipNotesSaved = null;
+
     /** Notes for the house technicians, kept here only (never sent to the website). */
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $techNotesRoom = null;
@@ -438,6 +446,24 @@ class Production extends Base
     public function setWebsiteStatus(string $websiteStatus): static
     {
         $this->websiteStatus = $websiteStatus;
+
+        return $this;
+    }
+
+    public function getLeadershipNotes(): ?string
+    {
+        return $this->leadershipNotes;
+    }
+
+    public function getLeadershipNotesSaved(): ?string
+    {
+        return $this->leadershipNotesSaved;
+    }
+
+    public function setLeadershipNotes(?string $notes, ?string $saved): static
+    {
+        $this->leadershipNotes = $notes !== null && trim($notes) !== '' ? $notes : null;
+        $this->leadershipNotesSaved = $saved;
 
         return $this;
     }

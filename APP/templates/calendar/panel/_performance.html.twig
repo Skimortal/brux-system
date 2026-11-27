@@ -112,6 +112,15 @@
         </div>
     {% endif %}
 
+    {% if is_granted('ROLE_ADMIN') and production and production.leadershipNotes %}
+        <div class="panel-section">
+            <div class="leadership-note">
+                <div class="between"><strong>{{ ux_icon('lucide:lock') }} Interne Notiz · nur Leitung</strong><a class="small" href="{{ path('app_production_show', {id: production.id}) }}#notiz-leitung" data-turbo-frame="_top">Bearbeiten</a></div>
+                <p>{{ production.leadershipNotes }}</p>
+            </div>
+        </div>
+    {% endif %}
+
     <div class="panel-section">
         <span class="section-label ok">Hier gepflegt</span>
         <h3>Ansprechpartner für diese Vorstellung</h3>
