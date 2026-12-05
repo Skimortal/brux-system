@@ -23,6 +23,8 @@ class Appointment
         'daily' => 'Täglich',
         'weekly' => 'Wöchentlich',
         'monthly' => 'Monatlich',
+        // any days picked by hand, e.g. the rehearsals of a production
+        'dates' => 'An mehreren Tagen',
     ];
 
     #[ORM\Id]
@@ -183,7 +185,8 @@ class Appointment
     public function getDisplayTitle(): string
     {
         return match ($this->type) {
-            AppointmentTypeEnum::PRODUCTION => trim(($this->production?->getTitle() ?? 'Produktion') . ($this->eventType ? ' · ' . $this->eventType->label() : '')),
+            // the kind first ("HP1 · …"), so it shows in the calendar even when the title is cut short
+            AppointmentTypeEnum::PRODUCTION => ($this->eventType ? $this->eventType->label() . ' · ' : '') . ($this->production?->getTitle() ?? 'Produktion'),
             AppointmentTypeEnum::CLEANING => 'Reinigung' . ($this->cleaningContact ? ' · ' . $this->cleaningContact->getName() : ''),
             default => (string) $this->title,
         };

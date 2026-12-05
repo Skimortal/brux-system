@@ -120,6 +120,17 @@ final class AppointmentType extends AbstractType
                         'required' => false,
                         'widget' => 'single_text',
                         'row_attr' => ['data-appointment-form-target' => 'repeatUntil'],
+                    ])
+                    // "An mehreren Tagen": the further days, each with the same time
+                    ->add('repeatDates', CollectionType::class, [
+                        'label' => 'Weitere Tage',
+                        'mapped' => false,
+                        'required' => false,
+                        'entry_type' => DateType::class,
+                        'entry_options' => ['widget' => 'single_text', 'label' => false, 'required' => false],
+                        'allow_add' => true,
+                        'allow_delete' => true,
+                        'prototype_name' => '__day__',
                     ]);
             } else {
                 $builder->add('scope', ChoiceType::class, [

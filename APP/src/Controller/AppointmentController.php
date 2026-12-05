@@ -32,8 +32,8 @@ final class AppointmentController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            [$frequency, $until] = $this->recurrence($form);
-            $this->manager->create($appointment, $frequency, $until);
+            [$frequency, $until, $dates] = $this->recurrence($form) + [2 => []];
+            $this->manager->create($appointment, $frequency, $until, $dates);
             $this->addFlash('success', $frequency ? 'Terminserie angelegt.' : 'Termin angelegt.');
             if ($form->has('openCall') && $form->get('openCall')->getData() && $appointment->getType()->hasAssignments()) {
                 $this->addFlash(...$openCall->message($appointment, $openCall->send($appointment)));
@@ -56,8 +56,8 @@ final class AppointmentController extends AbstractController
 
         if ($form->isSubmitted() && $form->isValid()) {
             $scope = $form->has('scope') ? (string) $form->get('scope')->getData() : 'single';
-            [$frequency, $until] = $this->recurrence($form);
-            $this->manager->update($appointment, $scope, $frequency, $until);
+            [$frequency, $until, $dates] = $this->recurrence($form) + [2 => []];
+            $this->manager->update($appointment, $scope, $frequency, $until, $dates);
             $this->addFlash('success', $scope === 'series' ? 'Alle Termine der Serie gespeichert.' : 'Termin gespeichert.');
 
             // the dialog closes after saving
@@ -96,9 +96,15 @@ final class AppointmentController extends AbstractController
         if (!$form->has('repeat')) {
             return [null, null];
         }
-        $frequency = $form->get('repeat')->getData();
+        $frequency = (string) $form->get('repeat')->getData();
+        if ($frequency === 'dates') {
+            // the series runs over the days picked by hand
+            $dates = array_values(array_filter((array) $form->get('repeatDates')->getData()));
+
+            return $dates !== [] ? ['dates', max($dates), $dates] : [null, null];
+        }
         $until = $form->get('repeatUntil')->getData();
 
-        return $frequency && $until ? [(string) $frequency, $until] : [null, null];
+        return $frequency !== '' && $until ? [$frequency, $until] : [null, null];
     }
 }

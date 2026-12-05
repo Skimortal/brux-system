@@ -33,6 +33,16 @@
                 {{ form_row(f.repeat) }}
                 {{ form_row(f.repeatUntil) }}
             </div>
+            {% macro day_row(field) %}
+                <div class="row repeat-day" data-collection-target="item">{{ form_widget(field, {attr: {class: 'input'}}) }}<button type="button" class="btn btn-ghost btn-icon btn-sm" data-action="collection#remove" aria-label="Tag entfernen">{{ ux_icon('lucide:x') }}</button></div>
+            {% endmacro %}
+            <div class="field repeat-days" data-appointment-form-target="repeatDates" data-controller="collection" data-collection-index-value="{{ f.repeatDates|length }}" data-collection-placeholder-value="__day__">
+                <label>Weitere Tage <span class="small muted">gleiche Uhrzeit, z. B. alle Proben einer Produktion</span></label>
+                <div class="stack-sm" data-collection-target="list">{% for d in f.repeatDates %}{{ _self.day_row(d) }}{% endfor %}</div>
+                <template data-collection-target="prototype">{{ _self.day_row(f.repeatDates.vars.prototype) }}</template>
+                <button type="button" class="btn btn-sm" data-action="collection#add">{{ ux_icon('lucide:plus') }} Tag</button>
+                {% do f.repeatDates.setRendered %}
+            </div>
         {% elseif f.scope is defined %}
             <div class="note">{{ ux_icon('lucide:repeat') }}<span>Teil einer Serie: {{ constant('App\\Entity\\Appointment::RECURRENCE_FREQUENCIES')[a.seriesRoot.recurrenceFrequency] ?? 'wiederholt' }}{% if a.seriesRoot.recurrenceEndDate %} bis {{ a.seriesRoot.recurrenceEndDate|date('d.m.Y') }}{% endif %} · {{ panel.series|length }} Termine</span></div>
             {{ form_row(f.scope) }}

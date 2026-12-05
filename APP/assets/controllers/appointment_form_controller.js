@@ -7,7 +7,7 @@ import { Controller } from '@hotwired/stimulus';
 const ASSIGNMENT_TYPES = ['production', 'closed_event', 'school_event', 'internal'];
 
 export default class extends Controller {
-    static targets = ['title', 'production', 'room', 'cleaning', 'productionOnly', 'assign', 'start', 'end', 'repeat', 'repeatUntil', 'needs', 'noDetails'];
+    static targets = ['title', 'production', 'room', 'cleaning', 'productionOnly', 'assign', 'start', 'end', 'repeat', 'repeatUntil', 'repeatDates', 'needs', 'noDetails'];
 
     connect() {
         this.update();
@@ -34,8 +34,14 @@ export default class extends Controller {
         this.toggle(this.cleaningTargets, type === 'cleaning');
         this.toggle(this.assignTargets, ASSIGNMENT_TYPES.includes(type));
         this.toggle(this.noDetailsTargets, type === 'private');
-        if (this.hasRepeatUntilTarget && this.hasRepeatTarget) {
-            this.toggle(this.repeatUntilTargets, this.repeatTarget.value !== '');
+        if (this.hasRepeatTarget) {
+            const repeat = this.repeatTarget.value;
+            // a regular series ends on a date; "dates" lists the further days instead
+            this.toggle(this.repeatUntilTargets, repeat !== '' && repeat !== 'dates');
+            this.toggle(this.repeatDatesTargets, repeat === 'dates');
+            if (repeat === 'dates' && this.hasRepeatDatesTarget && !this.repeatDatesTarget.querySelector('[data-collection-target="item"]')) {
+                this.repeatDatesTarget.querySelector('[data-action="collection#add"]')?.click();
+            }
         }
         this.showNeeds(type);
     }

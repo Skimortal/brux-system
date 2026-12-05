@@ -58,25 +58,29 @@ final class AppointmentManager
         $appointment->syncDerivedTitle();
     }
 
-    public function create(Appointment $appointment, ?string $frequency, ?\DateTimeInterface $until): void
+    /**
+     * @param list<\DateTimeInterface> $dates the further days of a series "dates"
+     */
+    public function create(Appointment $appointment, ?string $frequency, ?\DateTimeInterface $until, array $dates = []): void
     {
         $this->normalize($appointment);
         $this->em->persist($appointment);
         if ($frequency !== null && $until !== null) {
-            $this->generateSeries($appointment, $frequency, $until);
+            $this->generateSeries($appointment, $frequency, $until, $dates);
         }
         $this->em->flush();
     }
 
     /**
-     * @param string $scope "single" or "series"
+     * @param string                   $scope "single" or "series"
+     * @param list<\DateTimeInterface> $dates the further days of a series "dates"
      */
-    public function update(Appointment $appointment, string $scope, ?string $frequency, ?\DateTimeInterface $until): void
+    public function update(Appointment $appointment, string $scope, ?string $frequency, ?\DateTimeInterface $until, array $dates = []): void
     {
         $this->normalize($appointment);
 
         if (!$appointment->isInSeries() && $frequency !== null && $until !== null) {
-            $this->generateSeries($appointment, $frequency, $until);
+            $this->generateSeries($appointment, $frequency, $until, $dates);
         } elseif ($scope === 'series' && $appointment->isInSeries()) {
             $this->applyToSeries($appointment);
         }
@@ -162,8 +166,14 @@ final class AppointmentManager
             ->setRoom($performance->getRoom());
     }
 
-    private function generateSeries(Appointment $root, string $frequency, \DateTimeInterface $until): void
+    /** @param list<\DateTimeInterface> $dates the further days of a series "dates" */
+    private function generateSeries(Appointment $root, string $frequency, \DateTimeInterface $until, array $dates = []): void
     {
+        if ($frequency === 'dates') {
+            $this->generateDates($root, $dates);
+
+            return;
+        }
         $interval = match ($frequency) {
             'daily' => new \DateInterval('P1D'),
             'weekly' => new \DateInterval('P7D'),
@@ -186,6 +196,38 @@ final class AppointmentManager
             if ($nextStart > $limit) {
                 break;
             }
+            $occurrence = clone $root;
+            $occurrence->setParentAppointment($root)
+                ->setStartDate(\DateTime::createFromImmutable($nextStart))
+                ->setEndDate(\DateTime::createFromImmutable($nextStart->add($duration)));
+            $this->em->persist($occurrence);
+        }
+    }
+
+    /**
+     * A series over days picked by hand: each day gets the root's time of day and duration.
+     *
+     * @param list<\DateTimeInterface> $dates
+     */
+    private function generateDates(Appointment $root, array $dates): void
+    {
+        $start = \DateTimeImmutable::createFromInterface($root->getStartDate());
+        $duration = $start->diff(\DateTimeImmutable::createFromInterface($root->getEndDate()));
+        $days = [];
+        foreach ($dates as $date) {
+            $day = \DateTimeImmutable::createFromInterface($date)->format('Y-m-d');
+            if ($day !== $start->format('Y-m-d')) {
+                $days[$day] = true;
+            }
+        }
+        $days = array_slice(array_keys($days), 0, self::MAX_OCCURRENCES);
+        if ($days === []) {
+            return;
+        }
+        sort($days);
+        $root->setRecurrenceFrequency('dates')->setRecurrenceEndDate(new \DateTime(max(end($days), $start->format('Y-m-d'))));
+        foreach ($days as $day) {
+            $nextStart = new \DateTimeImmutable($day . ' ' . $start->format('H:i:s'), $start->getTimezone());
             $occurrence = clone $root;
             $occurrence->setParentAppointment($root)
                 ->setStartDate(\DateTime::createFromImmutable($nextStart))
