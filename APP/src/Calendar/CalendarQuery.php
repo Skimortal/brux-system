@@ -9,7 +9,8 @@ use Symfony\Component\HttpFoundation\Request;
  */
 final class CalendarQuery
 {
-    private const DEFAULT_HIDE = 'stay';
+    // nothing is hidden by default ("-"); "Im Haus" used to start switched off
+    private const DEFAULT_HIDE = '-';
 
     public const VIEWS = ['day' => 'Tag', 'week' => 'Woche', 'month' => 'Monat'];
     /**
@@ -25,7 +26,7 @@ final class CalendarQuery
         public readonly \DateTimeImmutable $date,
         public readonly string $view = 'month',
         public readonly string $layout = 'split',
-        public readonly array $hidden = [EntryGroup::STAY],
+        public readonly array $hidden = [],
         public readonly ?string $panel = null,
         public readonly string $side = 'keys',
     ) {
@@ -45,7 +46,7 @@ final class CalendarQuery
             $layout = 'rows';
         }
         $hidden = [];
-        // "Im Haus" is off until switched on; "-" stands for nothing hidden
+        // "-" stands for nothing hidden
         foreach (explode(',', $request->query->has('hide') ? $request->query->getString('hide') : self::DEFAULT_HIDE) as $value) {
             $group = EntryGroup::tryFrom(trim($value));
             if ($group !== null) {
