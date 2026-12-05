@@ -5,6 +5,7 @@ namespace App\Service;
 use App\Entity\CleaningException;
 use App\Entity\CleaningSchedule;
 use App\Entity\Contact;
+use App\Enum\CleaningArea;
 use App\Repository\AppointmentRepository;
 use App\Repository\CleaningScheduleRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -77,5 +78,47 @@ final class CleaningService
         }
 
         return ['regular' => $regular, 'extra' => $extra, 'hours' => round($seconds / 3600, 2)];
+    }
+
+    /**
+     * The month as a list for the cleaning company: per day which areas get an extra cleaning
+     * and whether the daily cleaning (the regular plan) takes place.
+     *
+     * @return list<array{day: \DateTimeImmutable, areas: array<string, bool>, daily: bool}>
+     */
+    public function monthlyGrid(Contact $contact, \DateTimeImmutable $month): array
+    {
+        $from = $month->modify('first day of this month')->setTime(0, 0);
+        $to = $from->modify('first day of next month');
+        $schedules = array_filter(
+            $this->schedules->findActiveBetween($from, $to),
+            static fn ($s) => $s->getCleaningContact()?->getId() === $contact->getId(),
+        );
+        $extra = $this->appointments->findCleaningsOfContact((int) $contact->getId(), $from, $to);
+
+        $days = [];
+        for ($day = $from; $day < $to; $day = $day->modify('+1 day')) {
+            $areas = [];
+            $daily = false;
+            foreach ($schedules as $schedule) {
+                $daily = $daily || ($schedule->occursOn($day) && !$schedule->isCancelledOn($day));
+            }
+            foreach ($extra as $appointment) {
+                if (\DateTimeImmutable::createFromInterface($appointment->getStartDate())->format('Y-m-d') !== $day->format('Y-m-d')) {
+                    continue;
+                }
+                foreach ($appointment->getCleaningAreas() as $area) {
+                    // an extra "daily cleaning" orders the daily cleaning for that day
+                    if ($area === CleaningArea::DAILY) {
+                        $daily = true;
+                    } else {
+                        $areas[$area->value] = true;
+                    }
+                }
+            }
+            $days[] = ['day' => $day, 'areas' => $areas, 'daily' => $daily];
+        }
+
+        return $days;
     }
 }

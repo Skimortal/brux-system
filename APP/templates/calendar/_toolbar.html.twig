@@ -31,7 +31,7 @@
     {% endfor %}
     <div class="grow"></div>
     {% if not (readonly ?? false) %}
-    <form class="report-form" method="get" action="{{ path('app_cleaning_report') }}" target="_blank" data-turbo="false" title="Monatsliste der Reinigung als PDF">
+    <form class="report-form" method="get" action="{{ path('app_cleaning_report') }}" target="_blank" data-turbo="false" title="Reinigungsliste des Monats als PDF, zum Weiterleiten an die Reinigungsfirma">
         {% if cleaning_contacts|length > 1 %}
             <select class="input" name="contact" aria-label="Reinigungskraft">
                 {% for c in cleaning_contacts %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
@@ -40,7 +40,7 @@
             <input type="hidden" name="contact" value="{{ cleaning_contacts|first.id }}">
         {% endif %}
         <input class="input" type="month" name="month" value="{{ query.date|date('Y-m') }}" required aria-label="Monat">
-        <button class="chip" type="submit" {% if cleaning_contacts is empty %}disabled title="Keine Kontakte mit der Rolle Reinigung"{% endif %}>{{ ux_icon('lucide:spray-can') }} Monatsliste</button>
+        <button class="chip" type="submit" {% if cleaning_contacts is empty %}disabled title="Keine Kontakte mit der Rolle Reinigung"{% endif %}>{{ ux_icon('lucide:spray-can') }} Reinigungsliste</button>
     </form>
     <form method="post" action="{{ path('app_wordpress_sync') }}" data-turbo-frame="_top" data-controller="busy">
         <input type="hidden" name="_token" value="{{ csrf_token('wordpress-sync') }}">

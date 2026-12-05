@@ -44,6 +44,9 @@ final class CleaningController extends AbstractController
             'contact' => $contact,
             'month' => $month,
             'report' => $cleaning->monthlyReport($contact, $month),
+            'grid' => $cleaning->monthlyGrid($contact, $month),
+            // columns of the list, in the order the cleaning company knows them
+            'columns' => ['black' => 'Schwarzer Raum', 'white' => 'Weißer Raum', 'toilet' => 'Publikums&shy;toilette', 'wardrobe' => 'Künstler&shy;garderobe', 'office' => 'Büro'],
         ]);
 
         $options = new Options();
@@ -53,7 +56,7 @@ final class CleaningController extends AbstractController
         $pdf->setPaper('A4');
         $pdf->render();
 
-        $filename = sprintf('reinigung-%s-%s.pdf', $month->format('Y-m'), preg_replace('/[^a-z0-9]+/i', '-', (string) $contact->getName()));
+        $filename = sprintf('reinigungsliste-%s-%s.pdf', $month->format('Y-m'), preg_replace('/[^a-z0-9]+/i', '-', (string) $contact->getName()));
 
         return new Response($pdf->output(), 200, [
             'Content-Type' => 'application/pdf',
