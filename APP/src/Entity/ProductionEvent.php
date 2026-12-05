@@ -473,12 +473,12 @@ class ProductionEvent extends Base
         return $this->tentative;
     }
 
+    /**
+     * The status is left alone: while pencilled in, the website only gets "inactive" (see
+     * WordPressPushService), so once fixed the performance goes online with its own status again.
+     */
     public function setTentative(bool $tentative): static
     {
-        // while pencilled in it was inactive on the website; once fixed it goes back online
-        if ($this->tentative && !$tentative && $this->status === EventStatus::INACTIVE) {
-            $this->status = EventStatus::ACTIVE;
-        }
         $this->tentative = $tentative;
 
         return $this;

@@ -23,6 +23,9 @@
     {% if pe.cancelled %}
         <div class="note note-danger">{{ ux_icon('lucide:circle-x') }}<span>Diese Vorstellung ist auf der Website als abgesagt markiert.</span></div>
     {% endif %}
+    {% if pe.pencilledIn %}
+        <div class="note">{{ ux_icon('lucide:circle-dashed') }}<span>Vielleicht{{ pe.tentative ? '' : ' (die ganze Produktion)' }}: nur vorreserviert, nicht beim Vorstand und nicht online auf der Website.</span></div>
+    {% endif %}
     {% if panel.locked %}
         <div class="note">{{ ux_icon('lucide:lock') }}<span>Termin, Plätze und Preise kommen von der Website und werden beim Import aktualisiert{% if pe.syncedAt %} (zuletzt {{ pe.syncedAt|de_date('d.M. HH:mm') }}){% endif %}. Änderungen bitte in WordPress vornehmen.</span></div>
     {% endif %}
@@ -45,7 +48,7 @@
                 <a class="series-item{{ current ? ' is-current' }}{{ s.date and s.date|date('Y-m-d') < now|date('Y-m-d') ? ' is-past' }}{{ s.cancelled ? ' is-cancelled' }}" href="{{ _self.pe_href(s, on_production, query, {})|trim }}" data-turbo-frame="_top"{% if current %} aria-current="true" data-series-target="current"{% endif %}>
                     <span class="d">{{ s.date ? s.date|de_date('EE d. MMM') : 'ohne Datum' }}</span>
                     <span class="mono">{{ s.allDay ? 'ganztägig' : s.timeFrom }}</span>
-                    <span class="r">{{ s.room ? s.room.name : '–' }}</span>
+                    <span class="r">{{ s.room ? s.room.name : '–' }}{% if s.tentative %} · vielleicht{% endif %}</span>
                     <span class="num">{% if s.quota %}{{ s.seatsTaken ?? 0 }}/{{ s.quota }}{% endif %}</span>
                 </a>
             {% endfor %}

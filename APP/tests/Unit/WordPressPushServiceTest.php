@@ -76,7 +76,8 @@ final class WordPressPushServiceTest extends TestCase
             ->setStatus(\App\Enum\EventStatus::ACTIVE)->setTentative(true);
         $production->addEvent($new);
         $production->addEvent($online);
-        $service = $this->service([['success' => true, 'action' => 'updated', 'event_index' => 2]]);
+        // the status is kept here (config/services.yaml)
+        $service = $this->service([['success' => true, 'action' => 'updated', 'event_index' => 2], ['success' => true, 'action' => 'updated', 'event_index' => 2]], ['production_event' => ['incomingTotal', 'freeSeats', 'reservations']]);
 
         self::assertSame('skipped', $service->pushProductionEvent($new)['status']);
         self::assertSame([], $this->requests, 'a new pencilled-in performance is not sent');
@@ -84,8 +85,9 @@ final class WordPressPushServiceTest extends TestCase
         $service->pushProductionEvent($online);
         self::assertSame('inaktiv', $this->requests[0]['body']['status'], 'one already online goes inactive');
 
-        $online->setStatus(\App\Enum\EventStatus::INACTIVE)->setTentative(false);
-        self::assertSame(\App\Enum\EventStatus::ACTIVE, $online->getStatus(), 'fixing it brings it back online');
+        $online->setTentative(false);
+        $service->pushProductionEvent($online);
+        self::assertSame('aktiv', $this->requests[1]['body']['status'], 'fixed, it goes online with its own status again');
     }
 
     public function testWordPressProductionOnlyCarriesFieldsOwnedHere(): void
@@ -215,7 +217,8 @@ final class WordPressPushServiceTest extends TestCase
     /**
      * @param list<array|MockResponse> $responses
      */
-    private function service(array $responses): WordPressPushService
+    /** @param array<string, list<string>>|null $owned fields WordPress owns; by default as while it led */
+    private function service(array $responses, ?array $owned = null): WordPressPushService
     {
         $client = new MockHttpClient(function (string $method, string $url, array $options) use (&$responses): MockResponse {
             $headers = [];
@@ -236,7 +239,7 @@ final class WordPressPushServiceTest extends TestCase
         return new WordPressPushService(
             $client,
             $this->createMock(EntityManagerInterface::class),
-            new FieldOwnership([
+            new FieldOwnership($owned ?? [
                 'production' => ['title', 'permalink', 'postThumbnailUrl', 'contentHtml', 'excerptHtml', 'priceList'],
                 'production_event' => ['date', 'timeFrom', 'timeTo', 'room', 'status', 'reservationStatus', 'quota', 'incomingTotal', 'freeSeats', 'reservationNote', 'reservations', 'categories', 'priceList'],
             ]),
