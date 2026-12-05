@@ -512,3 +512,11 @@ details.website-info:not([open]) { gap: 0; }
 .info-label { margin: 0; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 .info-person { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
 .info-person a { display: inline-flex; gap: 4px; align-items: center; color: inherit; font-size: 13.5px; }
+
+/* all dates of a production (production page) */
+.schedule-list { max-height: 360px; overflow-y: auto; }
+.schedule-row { display: grid; grid-template-columns: 88px 66px minmax(0, 1fr) auto; gap: 8px; align-items: baseline; padding: 7px 18px; border-bottom: 1px solid var(--line-soft); font-size: 13.5px; }
+.schedule-row.is-performance .k { font-weight: 600; }
+.schedule-row.is-past { opacity: .5; }
+.schedule-send { display: grid; gap: 8px; }
+.schedule-send textarea { resize: vertical; }

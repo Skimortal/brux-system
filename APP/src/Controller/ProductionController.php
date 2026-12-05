@@ -10,6 +10,7 @@ use App\Entity\ProductionPrice;
 use App\Form\ProductionType;
 use App\Repository\ProductionRepository;
 use App\Service\FieldOwnership;
+use App\Service\ProductionSchedule;
 use App\Service\WebsiteContent;
 use App\Service\WordPressPushService;
 use Doctrine\ORM\EntityManagerInterface;
@@ -40,7 +41,7 @@ final class ProductionController extends AbstractController
     }
 
     #[Route('/neu', name: 'app_production_new', methods: ['GET', 'POST'])]
-    public function new(Request $request, EntityManagerInterface $em, WordPressPushService $push, CalendarBuilder $calendar, SluggerInterface $slugger, FieldOwnership $ownership, CalendarPage $page, WebsiteContent $content): Response
+    public function new(Request $request, EntityManagerInterface $em, WordPressPushService $push, CalendarBuilder $calendar, SluggerInterface $slugger, FieldOwnership $ownership, CalendarPage $page, WebsiteContent $content, ProductionSchedule $schedule): Response
     {
         $production = (new Production())->setGeneralInfo(WebsiteContent::DEFAULT_GENERAL_INFO);
         // every production on the website offers these two; the Kulturpass has a fixed limit of
@@ -49,11 +50,11 @@ final class ProductionController extends AbstractController
             $production->addPriceList((new ProductionPrice())->setPriceIndex(\count($production->getPriceList()))->setCategoryLabel($category)->setPriceLabel('0')->setParentReserved($seats));
         }
 
-        return $this->edit($production, $request, $em, $push, $calendar, $slugger, $ownership, $page, $content);
+        return $this->edit($production, $request, $em, $push, $calendar, $slugger, $ownership, $page, $content, $schedule);
     }
 
     #[Route('/{id}', name: 'app_production_show', methods: ['GET', 'POST'], requirements: ['id' => '\d+'])]
-    public function edit(Production $production, Request $request, EntityManagerInterface $em, WordPressPushService $push, CalendarBuilder $calendar, SluggerInterface $slugger, FieldOwnership $ownership, CalendarPage $page, WebsiteContent $content): Response
+    public function edit(Production $production, Request $request, EntityManagerInterface $em, WordPressPushService $push, CalendarBuilder $calendar, SluggerInterface $slugger, FieldOwnership $ownership, CalendarPage $page, WebsiteContent $content, ProductionSchedule $schedule): Response
     {
         // posts from WordPress are split into their sections the first time they are edited here
         $content->fillSections($production);
@@ -120,6 +121,8 @@ final class ProductionController extends AbstractController
             'return_url' => $request->getRequestUri(),
             'can_create_performances' => $ownership->canCreatePerformances(),
             'now' => new \DateTimeImmutable(),
+            'schedule' => $production->getId() !== null ? $schedule->entries($production) : [],
+            'schedule_recipients' => $production->getId() !== null ? $schedule->recipients($production) : [],
         ], new Response(null, $form->isSubmitted() ? 422 : 200));
     }
 

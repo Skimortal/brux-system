@@ -274,6 +274,36 @@
                     {% endfor %}
                 </div>
             </section>
+            <section class="card" id="termine">
+                <div class="card-head">
+                    <h2>Alle Termine <span class="badge">{{ schedule|length }}</span></h2>
+                    <a class="btn btn-sm" href="{{ path('app_production_schedule_pdf', {id: production.id}) }}" target="_blank" rel="noopener" data-turbo="false">{{ ux_icon('lucide:file-down') }} PDF</a>
+                </div>
+                <div class="schedule-list">
+                    {% for e in schedule %}
+                        <div class="schedule-row{{ e.start < today ? ' is-past' }}{{ e.performance ? ' is-performance' }}">
+                            <span class="d">{{ e.start|de_date('EE d.M.yy') }}</span>
+                            <span class="mono">{{ e.allDay ? 'ganztägig' : e.start|date('H:i') }}</span>
+                            <span class="k">{{ e.kind }}{% if e.note %} <span class="small muted">· {{ e.note }}</span>{% endif %}</span>
+                            <span class="r small muted">{{ e.room ?? '' }}</span>
+                        </div>
+                    {% else %}
+                        <div class="empty">Noch keine Termine.</div>
+                    {% endfor %}
+                </div>
+                <form class="card-foot schedule-send" method="post" action="{{ path('app_production_schedule_send', {id: production.id}) }}" data-turbo="false">
+                    <input type="hidden" name="_token" value="{{ csrf_token('schedule-' ~ production.id) }}">
+                    {% if schedule_recipients %}
+                        <select class="input" name="to" aria-label="An">
+                            {% for c in schedule_recipients %}<option value="{{ c.id }}">{{ c.name }} · {{ c.email }}</option>{% endfor %}
+                        </select>
+                        <textarea class="input" name="message" rows="2" placeholder="Optional: ein paar persönliche Zeilen"></textarea>
+                        <button class="btn btn-sm btn-primary" type="submit" {{ schedule is empty ? 'disabled' }}>{{ ux_icon('lucide:send') }} Per Mail senden</button>
+                    {% else %}
+                        <p class="small muted">Zum Senden zuerst bei den Ansprechpersonen eine E-Mail-Adresse hinterlegen.</p>
+                    {% endif %}
+                </form>
+            </section>
         {% endif %}
     </aside>
 </div>

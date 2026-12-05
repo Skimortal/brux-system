@@ -12,6 +12,7 @@ enum EmailTemplateKey: string
     case BOARD_INVITATION = 'board_invitation';
     case VOLUNTEER_ASSIGNED = 'volunteer_assigned';
     case TECHNICIAN_DIGEST = 'technician_digest';
+    case PRODUCTION_SCHEDULE = 'production_schedule';
 
     public function label(): string
     {
@@ -25,6 +26,7 @@ enum EmailTemplateKey: string
             self::BOARD_INVITATION           => 'Vorstand: Einladung zum Zugang',
             self::VOLUNTEER_ASSIGNED         => 'Freiwillige: eingeteilt',
             self::TECHNICIAN_DIGEST          => 'Technik & Freiwillige: Sammelmail',
+            self::PRODUCTION_SCHEDULE        => 'Produktion: Terminübersicht',
         };
     }
 

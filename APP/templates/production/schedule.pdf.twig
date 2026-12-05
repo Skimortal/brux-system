@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<style>
+    @page { margin: 18mm 16mm; }
+    body { font-family: 'DejaVu Sans', sans-serif; font-size: 10.5px; color: #1c1b18; }
+    .house { font-size: 9.5px; color: #5c574d; letter-spacing: .04em; }
+    h1 { font-size: 19px; margin: 4px 0 2px; }
+    .sub { color: #5c574d; margin-bottom: 14px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 5px 6px; border-bottom: 1px solid #e3ded3; vertical-align: top; }
+    th { background: #faf8f4; font-size: 9px; text-transform: uppercase; color: #5c574d; }
+    tr.performance td { font-weight: bold; }
+    tr.month td { background: #f1efe9; font-weight: bold; font-size: 10px; border-bottom: 0; padding-top: 8px; }
+    .note { color: #9f1d1d; font-weight: normal; }
+    .foot { margin-top: 16px; font-size: 9px; color: #5c574d; }
+</style>
+</head>
+<body>
+    <div class="house">BRUX / FREIES THEATER INNSBRUCK</div>
+    <h1>{{ production.title }}</h1>
+    <div class="sub">Alle Termine · Stand {{ 'now'|date('d.m.Y') }}</div>
+
+    <table>
+        <tr><th style="width:24%">Datum</th><th style="width:16%">Zeit</th><th style="width:22%">Art</th><th>Raum</th><th style="width:14%"></th></tr>
+        {% set month = null %}
+        {% for e in entries %}
+            {% if e.start|date('Y-m') != month %}
+                {% set month = e.start|date('Y-m') %}
+                <tr class="month"><td colspan="5">{{ e.start|de_date('MMMM y') }}</td></tr>
+            {% endif %}
+            <tr class="{{ e.performance ? 'performance' }}">
+                <td>{{ e.start|de_date('EEEE, d.M.') }}</td>
+                <td>{{ e.allDay ? 'ganztägig' : e.start|date('H:i') ~ (e.end and e.end > e.start ? '–' ~ e.end|date('H:i') : '') }}</td>
+                <td>{{ e.kind }}</td>
+                <td>{{ e.room ?? '–' }}</td>
+                <td class="note">{{ e.note }}</td>
+            </tr>
+        {% else %}
+            <tr><td colspan="5">Noch keine Termine.</td></tr>
+        {% endfor %}
+    </table>
+    <p class="foot">BRUX / Freies Theater Innsbruck · Bei Fragen antworte einfach auf die Mail oder melde dich unter {{ office_email ?? 'info@brux.at' }}.</p>
+</body>
+</html>

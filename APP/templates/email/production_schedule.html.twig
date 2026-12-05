@@ -1,0 +1,8 @@
+{% extends 'email/_layout.html.twig' %}
+{% block subject %}Termine: {{ production }}{% endblock %}
+{% block content %}
+    <p>Hallo {{ name }},</p>
+    {% if message %}<p style="white-space: pre-line;">{{ message }}</p>{% endif %}
+    <p>im Anhang findest du alle Termine von <strong>{{ production }}</strong> bei uns im BRUX ({{ count }} Termine: Proben, HP, GP, Vorstellungen …).</p>
+    <p>Bei Fragen oder Änderungen antworte einfach auf diese Mail.</p>
+{% endblock %}
