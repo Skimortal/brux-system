@@ -2,7 +2,7 @@
 <div class="cal-toolbar">
     <div class="cal-nav">
         <a class="btn btn-icon btn-sm" href="{{ cal_path(query, {date: query.previousDate|date('Y-m-d')}) }}" aria-label="Zurück">{{ ux_icon('lucide:chevron-left') }}</a>
-        <a class="btn btn-sm" href="{{ cal_path(query, {date: null}) }}">Heute</a>
+        <a class="btn btn-sm" href="{{ cal_path(query, {date: 'now'|date('Y-m-d')}) }}" title="Zum heutigen Tag">Heute</a>
         <a class="btn btn-icon btn-sm" href="{{ cal_path(query, {date: query.nextDate|date('Y-m-d')}) }}" aria-label="Weiter">{{ ux_icon('lucide:chevron-right') }}</a>
     </div>
     <h1>{{ cal.title }}</h1>

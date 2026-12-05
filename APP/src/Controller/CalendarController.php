@@ -13,10 +13,22 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class CalendarController extends AbstractController
 {
+    private const LAST_VIEW = 'calendar.last_view';
+
     #[Route('/', name: 'app_calendar', methods: ['GET'])]
     public function index(Request $request, CalendarPage $page, ClockInterface $clock): Response
     {
-        return $page->render(CalendarQuery::fromRequest($request, $clock->now()->setTime(0, 0)), $request);
+        // coming back to the calendar (menu, after creating a production …) opens the month and
+        // view last looked at, so planning months ahead does not start over at today each time
+        $session = $request->hasSession() ? $request->getSession() : null;
+        $last = $session?->get(self::LAST_VIEW);
+        if ($request->query->count() === 0 && \is_array($last) && $last !== []) {
+            return $this->redirectToRoute('app_calendar', $last);
+        }
+        $query = CalendarQuery::fromRequest($request, $clock->now()->setTime(0, 0));
+        $session?->set(self::LAST_VIEW, array_intersect_key($query->params(), array_flip(['date', 'view', 'layout', 'hide'])));
+
+        return $page->render($query, $request);
     }
 
     #[Route('/dashboard', name: 'app_dashboard_legacy', methods: ['GET'])]
