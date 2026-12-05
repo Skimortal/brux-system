@@ -75,6 +75,10 @@ class ProductionEvent extends Base
     #[ORM\Column(options: ['default' => false])]
     private bool $premiere = false;
 
+    /** Only pencilled in ("Vielleicht"): pale in the calendar and kept off the website. */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $tentative = false;
+
     public function __construct()
     {
         $this->categories = new ArrayCollection();
@@ -462,6 +466,28 @@ class ProductionEvent extends Base
     public function isPremiere(): bool
     {
         return $this->premiere;
+    }
+
+    public function isTentative(): bool
+    {
+        return $this->tentative;
+    }
+
+    public function setTentative(bool $tentative): static
+    {
+        // while pencilled in it was inactive on the website; once fixed it goes back online
+        if ($this->tentative && !$tentative && $this->status === EventStatus::INACTIVE) {
+            $this->status = EventStatus::ACTIVE;
+        }
+        $this->tentative = $tentative;
+
+        return $this;
+    }
+
+    /** Pencilled in, on its own or because its whole production is. */
+    public function isPencilledIn(): bool
+    {
+        return $this->tentative || (bool) $this->production?->isTentative();
     }
 
     /** A production has one premiere: marking this one unmarks the others. */

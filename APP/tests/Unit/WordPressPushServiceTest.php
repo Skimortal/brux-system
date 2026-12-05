@@ -68,6 +68,26 @@ final class WordPressPushServiceTest extends TestCase
         self::assertNull($production->getLastPushError(), 'not a failed push, so the import does not retry it');
     }
 
+    public function testTentativePerformanceStaysOffOrGoesInactive(): void
+    {
+        $production = (new Production())->setTitle('Fix')->setExternalId(1977);
+        $new = (new ProductionEvent())->setDate(new \DateTime('2027-05-15'))->setTimeFrom('20:00')->setTentative(true);
+        $online = (new ProductionEvent())->setDate(new \DateTime('2027-05-16'))->setTimeFrom('20:00')->setEventIndex(2)
+            ->setStatus(\App\Enum\EventStatus::ACTIVE)->setTentative(true);
+        $production->addEvent($new);
+        $production->addEvent($online);
+        $service = $this->service([['success' => true, 'action' => 'updated', 'event_index' => 2]]);
+
+        self::assertSame('skipped', $service->pushProductionEvent($new)['status']);
+        self::assertSame([], $this->requests, 'a new pencilled-in performance is not sent');
+
+        $service->pushProductionEvent($online);
+        self::assertSame('inaktiv', $this->requests[0]['body']['status'], 'one already online goes inactive');
+
+        $online->setStatus(\App\Enum\EventStatus::INACTIVE)->setTentative(false);
+        self::assertSame(\App\Enum\EventStatus::ACTIVE, $online->getStatus(), 'fixing it brings it back online');
+    }
+
     public function testWordPressProductionOnlyCarriesFieldsOwnedHere(): void
     {
         $production = (new Production())->setTitle('Aus WordPress')->setExternalId(1977);

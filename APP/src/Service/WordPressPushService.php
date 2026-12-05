@@ -2,6 +2,7 @@
 
 namespace App\Service;
 
+use App\Enum\EventStatus;
 use App\Entity\Production;
 use App\Entity\ProductionCategory;
 use App\Entity\ProductionEvent;
@@ -24,7 +25,7 @@ class WordPressPushService
      */
     public const PENDING = 'Wird übertragen, sobald die Website-Schnittstelle eingerichtet ist.';
 
-    public const TENTATIVE = 'Vielleicht: wird erst an die Website übertragen, wenn die Produktion fix ist.';
+    public const TENTATIVE = 'Vielleicht: wird erst an die Website übertragen, wenn es fix ist.';
 
     private const NOT_YET_DELETABLE = 'Was auf der Website steht, kann erst gelöscht werden, wenn die Website-Schnittstelle eingerichtet ist. Sonst käme es mit dem nächsten Import zurück.';
 
@@ -131,6 +132,10 @@ class WordPressPushService
         }
 
         $created = $event->getEventIndex() === null;
+        // a pencilled-in performance stays off the website; one already there goes inactive
+        if ($event->isTentative() && $created) {
+            return ['status' => 'skipped', 'message' => self::TENTATIVE];
+        }
         $result = $this->request('PUT', '/event', $this->buildEventPayload($event));
         if ($result['status'] === 'skipped') {
             $event->markPushed(self::PENDING);
@@ -386,7 +391,9 @@ class WordPressPushService
         if ($owned('room') && $event->getRoom()?->getExternalId() !== null) {
             $payload['room'] = $event->getRoom()->getExternalId();
         }
-        if ($owned('status') && $event->getStatus() !== null) {
+        if ($event->isTentative()) {
+            $payload['status'] = EventStatus::INACTIVE->value;
+        } elseif ($owned('status') && $event->getStatus() !== null) {
             $payload['status'] = $event->getStatus()->value;
         }
         if ($owned('reservationStatus') && $event->getReservationStatus() !== null) {

@@ -239,7 +239,7 @@ final class CalendarBuilder
             return null;
         }
         $meta = [];
-        $tentative = (bool) $performance->getProduction()?->isTentative();
+        $tentative = $performance->isPencilledIn();
         if ($tentative) {
             $meta[] = 'vielleicht';
         }

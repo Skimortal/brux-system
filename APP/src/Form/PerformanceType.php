@@ -87,6 +87,11 @@ final class PerformanceType extends AbstractType
                 'choice_label' => 'name',
                 'disabled' => $locked('room'),
             ])
+            ->add('tentative', CheckboxType::class, [
+                'label' => 'Vielleicht – nur vorreserviert',
+                'required' => false,
+                'help' => 'Erscheint blass im Kalender und geht nicht an die Website. Steht sie schon auf der Website, wird sie dort inaktiv gesetzt, bis ihr den Haken wieder entfernt.',
+            ])
             ->add('premiere', CheckboxType::class, [
                 'label' => 'Premiere',
                 'required' => false,
