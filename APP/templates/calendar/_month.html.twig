@@ -17,7 +17,8 @@
                 {% for run in week.runs %}
                     {{ include('calendar/_run.html.twig', {compact: true}) }}
                 {% endfor %}
-                {% set limit = max(1, 4 - week.rows) %}
+                {# the same number of entries in every week, however many bars (holidays, stays) lie above them #}
+                {% set limit = 4 %}
                 {% for index, day in week.days %}
                     {% set entries = week.perDay[index] %}
                     <div class="cal-cell" style="grid-column: {{ index + 1 }}; grid-row: {{ week.rows + 1 }}" data-date="{{ day|date('Y-m-d') }}" data-room="{{ room_id ?? '' }}" data-label="{{ day|de_date('EE d.M.') }}">
