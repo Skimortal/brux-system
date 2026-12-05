@@ -218,7 +218,7 @@ final class CalendarBuilder
                     panel: sprintf('cr-%d-%s', $schedule->getId(), $day->format('Ymd')),
                     group: EntryGroup::CLEANING,
                     colorKey: 'cleaning',
-                    title: 'Reinigung',
+                    title: 'Tägliche Reinigung',
                     start: $schedule->startOn($day),
                     end: $schedule->endOn($day),
                     meta: $cancelled ? 'abgesagt' : $schedule->getCleaningContact()?->getName() . ' · Plan',
@@ -284,9 +284,12 @@ final class CalendarBuilder
         if ($meta === null && \count($appointment->getAppointmentVolunteers()) > 0) {
             $meta = 'Freiwillige ' . \count($appointment->getAppointmentVolunteers());
         }
+        $title = $appointment->getDisplayTitle();
         if ($type === AppointmentTypeEnum::CLEANING) {
-            $areas = array_map(static fn ($a) => $a->label(), $appointment->getCleaningAreas());
-            $meta = $areas !== [] ? implode(', ', $areas) : null;
+            // the areas belong in the title, so they show in the month view too
+            $areas = array_map(static fn ($a) => $a->shortLabel(), $appointment->getCleaningAreas());
+            $title = 'Reinigung' . ($areas !== [] ? ': ' . implode(', ', $areas) : '');
+            $meta = $appointment->getCleaningContact()?->getName();
         }
         if ($type === AppointmentTypeEnum::PRODUCTION && $appointment->getStatus() !== null) {
             $meta = trim($appointment->getStatus()->label() . ($meta !== null ? ' · ' . $meta : ''));
@@ -306,7 +309,7 @@ final class CalendarBuilder
             panel: 'a-' . $appointment->getId(),
             group: EntryGroup::forAppointmentType($type),
             colorKey: $type->value,
-            title: $appointment->getDisplayTitle(),
+            title: $title,
             start: $start,
             end: $end > $start ? $end : $start->modify('+30 minutes'),
             allDay: $appointment->isAllDay(),

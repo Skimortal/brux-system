@@ -25,4 +25,17 @@ enum CleaningArea: string
             self::OFFICE => 'Büro',
         };
     }
+
+    /** Short name for the calendar, e.g. "Schwarz". */
+    public function shortLabel(): string
+    {
+        return match ($this) {
+            self::DAILY => 'Täglich',
+            self::BLACK => 'Schwarz',
+            self::WHITE => 'Weiß',
+            self::WARDROBE => 'Garderobe',
+            self::TOILET => 'Toilette',
+            self::OFFICE => 'Büro',
+        };
+    }
 }
