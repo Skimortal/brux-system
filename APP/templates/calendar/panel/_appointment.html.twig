@@ -73,6 +73,12 @@
     {% if not is_new %}
         {{ include('calendar/panel/_loans_for.html.twig', {loans: panel.loans, new_params: {panel: 'kl-new'}, extra: 'appointment=' ~ a.id}) }}
     {% endif %}
+    {% if not is_new and a.production %}
+        <details class="panel-section production-info">
+            <summary><h3>{{ ux_icon('lucide:theater') }} Produktion: Ansprechpersonen, Technik, Dateien</h3></summary>
+            {{ include('calendar/panel/_production_info.html.twig', {production: a.production}) }}
+        </details>
+    {% endif %}
 </div>
 <div class="panel-foot">
     {% if not is_new %}

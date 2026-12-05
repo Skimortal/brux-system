@@ -11,7 +11,12 @@
     title: production.title,
     when: pe.startsAt|de_date('EEEE, d. MMMM') ~ (pe.allDay ? '' : ' · ' ~ pe.startsAt|date('H:i') ~ ' Uhr') ~ (pe.room ? ' · ' ~ pe.room.name : ''),
 }) }}
+<div class="panel-tabs" role="tablist" data-controller="panel-tabs">
+    <button type="button" role="tab" class="panel-tab" data-panel-tabs-target="tab" data-tab="vorstellung" data-action="panel-tabs#select">Vorstellung</button>
+    <button type="button" role="tab" class="panel-tab" data-panel-tabs-target="tab" data-tab="produktion" data-action="panel-tabs#select">Produktion</button>
+</div>
 <div class="panel-body">
+<div data-pane="vorstellung" role="tabpanel">
     {% if production.postThumbnailUrl %}
         <img class="panel-image" src="{{ production.postThumbnailUrl }}" alt="" loading="lazy" onerror="this.remove()">
     {% endif %}
@@ -112,15 +117,6 @@
         </div>
     {% endif %}
 
-    {% if is_granted('ROLE_ADMIN') and production and production.leadershipNotes %}
-        <div class="panel-section">
-            <div class="leadership-note">
-                <div class="between"><strong>{{ ux_icon('lucide:lock') }} Interne Notiz · nur Leitung</strong><a class="small" href="{{ path('app_production_show', {id: production.id}) }}#notiz-leitung" data-turbo-frame="_top">Bearbeiten</a></div>
-                <p>{{ production.leadershipNotes }}</p>
-            </div>
-        </div>
-    {% endif %}
-
     <div class="panel-section">
         <span class="section-label ok">Hier gepflegt</span>
         <h3>Ansprechpartner für diese Vorstellung</h3>
@@ -151,6 +147,10 @@
     {% endif %}
 
     {{ include('calendar/panel/_loans_for.html.twig', {loans: panel.loans, new_params: {panel: 'kl-new'}, extra: 'performance=' ~ pe.id}) }}
+</div>
+<div data-pane="produktion" role="tabpanel" hidden>
+    {{ include('calendar/panel/_production_info.html.twig', {production: production}) }}
+</div>
 </div>
 <div class="panel-foot">
     {% if production.permalink %}<a class="btn btn-sm" href="{{ production.permalink }}" target="_blank" rel="noopener">{{ ux_icon('lucide:globe') }} Website</a>{% endif %}

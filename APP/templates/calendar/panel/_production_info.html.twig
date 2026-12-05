@@ -1,0 +1,63 @@
+{# Read-only facts of the production behind a performance or production appointment, for the "Produktion" tab. production #}
+{% set p = production %}
+<div class="stack-lg">
+    <div class="between">
+        <h3 style="margin:0">{{ p.title }}{% if p.tentative %} <span class="badge badge-warn">Vielleicht</span>{% endif %}</h3>
+        <a class="btn btn-xs" href="{{ path('app_production_show', {id: p.id}) }}" data-turbo-frame="_top">{{ ux_icon('lucide:pencil') }} Bearbeiten</a>
+    </div>
+
+    {% if is_granted('ROLE_ADMIN') and p.leadershipNotes %}
+        <div class="leadership-note">
+            <div class="between"><strong>{{ ux_icon('lucide:lock') }} Interne Notiz · nur Leitung</strong><a class="small" href="{{ path('app_production_show', {id: p.id}) }}#notiz-leitung" data-turbo-frame="_top">Bearbeiten</a></div>
+            <p>{{ p.leadershipNotes }}</p>
+        </div>
+    {% endif %}
+
+    <section class="stack-sm">
+        <h4 class="info-label">Ansprechpersonen</h4>
+        {% for c in p.contactPersons %}
+            <div class="info-person">
+                <strong>{{ c.name }}</strong>{% if c.hauptansprechperson %} <span class="badge">Haupt</span>{% endif %}
+                {% if c.phone %}<a href="tel:{{ c.phone|replace({' ': ''}) }}">{{ ux_icon('lucide:phone') }} {{ c.phone }}</a>{% endif %}
+                {% if c.email %}<a href="mailto:{{ c.email }}">{{ ux_icon('lucide:mail') }} {{ c.email }}</a>{% endif %}
+            </div>
+        {% else %}
+            <p class="small muted">Noch keine hinterlegt.</p>
+        {% endfor %}
+    </section>
+
+    <section class="stack-sm">
+        <h4 class="info-label">Technische Anforderungen</h4>
+        <dl class="dl">
+            <dt>Benötigt</dt><dd>{{ p.requirementLabels ? p.requirementLabels|join(', ') : '–' }}</dd>
+            <dt>Bühnenform</dt><dd>{{ constant('App\\Entity\\Production::GRANDSTAND_LABELS')[p.grandstand] ?? 'offen' }}</dd>
+            {% if p.stayFrom %}<dt>Im Haus</dt><dd>{{ p.stayFrom|date('d.m.') }}{% if p.stayUntil %} – {{ p.stayUntil|date('d.m.Y') }}{% endif %}{{ p.stayRoom ? ' · ' ~ p.stayRoom.name : '' }}</dd>{% endif %}
+        </dl>
+        {% if p.technicians|length %}
+            <div class="small muted">Technik der Produktion (bringt die Gruppe mit)</div>
+            {% for t in p.technicians %}
+                <div class="info-person"><strong>{{ t.name }}</strong>{% if t.phone %}<a href="tel:{{ t.phone|replace({' ': ''}) }}">{{ ux_icon('lucide:phone') }} {{ t.phone }}</a>{% endif %}{% if t.email %}<a href="mailto:{{ t.email }}">{{ ux_icon('lucide:mail') }} {{ t.email }}</a>{% endif %}</div>
+            {% endfor %}
+        {% endif %}
+    </section>
+
+    <section class="stack-sm">
+        <h4 class="info-label">Technik im Haus</h4>
+        {% for heading, note in p.techNotes %}
+            <div><div class="small muted">{{ heading }}</div><div style="white-space:pre-line">{{ note }}</div></div>
+        {% else %}
+            <p class="small muted">Keine Notizen für die Technik.</p>
+        {% endfor %}
+    </section>
+
+    <section class="stack-sm">
+        <h4 class="info-label">Dateien</h4>
+        {% for file in p.files %}
+            <a class="file-link" href="{{ path('app_production_file_download', {id: file.id}) }}" target="_blank" rel="noopener" data-turbo="false">
+                {{ ux_icon(file.mimeType starts with 'image/' ? 'lucide:image' : 'lucide:file-text') }} <span class="grow">{{ file.originalName }}</span> <span class="small muted">{{ file.sizeLabel }}</span>
+            </a>
+        {% else %}
+            <p class="small muted">Noch keine Dateien.</p>
+        {% endfor %}
+    </section>
+</div>
