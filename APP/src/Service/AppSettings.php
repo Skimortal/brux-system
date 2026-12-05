@@ -16,6 +16,7 @@ class AppSettings
     private const DIGEST_ENABLED = 'digest_enabled';
     private const DIGEST_HOUR = 'digest_hour';
     private const DEFAULT_DIGEST_HOUR = 17;
+    private const DEFAULT_CLEANING_CONTACT = 'default_cleaning_contact';
 
     public function __construct(
         private readonly SettingRepository $settings,
@@ -59,6 +60,20 @@ class AppSettings
     {
         $this->store(self::DIGEST_ENABLED, $enabled ? '1' : '0');
         $this->store(self::DIGEST_HOUR, (string) max(0, min(23, $hour)));
+        $this->em->flush();
+    }
+
+    /** The cleaning company preselected in new cleanings, if one is chosen in the administration. */
+    public function defaultCleaningContactId(): ?int
+    {
+        $value = $this->settings->find(self::DEFAULT_CLEANING_CONTACT)?->getValue();
+
+        return is_numeric($value) && (int) $value > 0 ? (int) $value : null;
+    }
+
+    public function setDefaultCleaningContactId(?int $id): void
+    {
+        $this->store(self::DEFAULT_CLEANING_CONTACT, $id !== null && $id > 0 ? (string) $id : '');
         $this->em->flush();
     }
 

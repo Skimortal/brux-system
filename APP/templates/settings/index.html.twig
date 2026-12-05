@@ -63,6 +63,21 @@
             </div>
             <div class="card-foot"><button class="btn btn-primary btn-sm" type="submit">{{ ux_icon('lucide:save') }} Speichern</button></div>
         </form>
+        <form class="card" method="post" action="{{ path('app_settings_cleaning_save') }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('settings-cleaning') }}">
+            <div class="card-head"><h2>Reinigung</h2></div>
+            <div class="card-body form">
+                <div class="field">
+                    <label for="cleaning-contact">Reinigungsfirma vorauswählen</label>
+                    <select class="input" id="cleaning-contact" name="cleaning_contact">
+                        <option value="">automatisch: die meistverwendete{{ cleaning_default and not cleaning_chosen ? ' (derzeit ' ~ cleaning_default.name ~ ')' }}</option>
+                        {% for c in cleaning_contacts %}<option value="{{ c.id }}" {{ cleaning_chosen == c.id ? 'selected' }}>{{ c.name }}{{ c.company ? ' · ' ~ c.company }}</option>{% endfor %}
+                    </select>
+                    <p class="help small muted">Bei neuen Extra-Reinigungen, neuen Reinigungsplänen und der Reinigungsliste.</p>
+                </div>
+            </div>
+            <div class="card-foot"><button class="btn btn-primary btn-sm" type="submit">{{ ux_icon('lucide:save') }} Speichern</button></div>
+        </form>
     {% endif %}
     </aside>
 </div>

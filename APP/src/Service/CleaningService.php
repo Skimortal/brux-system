@@ -6,12 +6,14 @@ use App\Entity\CleaningException;
 use App\Entity\CleaningSchedule;
 use App\Entity\Contact;
 use App\Enum\CleaningArea;
+use App\Enum\ContactRole;
+use App\Repository\ContactRepository;
 use App\Repository\AppointmentRepository;
 use App\Repository\CleaningScheduleRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
- * Cancelling single occurrences of a cleaning schedule and the monthly report.
+ * Cancelling single occurrences of a cleaning schedule, the monthly list and the default cleaning company.
  */
 final class CleaningService
 {
@@ -19,7 +21,46 @@ final class CleaningService
         private readonly EntityManagerInterface $em,
         private readonly CleaningScheduleRepository $schedules,
         private readonly AppointmentRepository $appointments,
+        private readonly ContactRepository $contacts,
+        private readonly AppSettings $settings,
     ) {
+    }
+
+    /**
+     * The cleaning company to preselect: the one chosen in the administration, else the one
+     * used most often (extra cleanings and plans), else the only one there is.
+     */
+    public function defaultContact(): ?Contact
+    {
+        $candidates = $this->contacts->findByRole(ContactRole::CLEANING);
+        $byId = [];
+        foreach ($candidates as $contact) {
+            $byId[$contact->getId()] = $contact;
+        }
+        $chosen = $this->settings->defaultCleaningContactId();
+        if ($chosen !== null && isset($byId[$chosen])) {
+            return $byId[$chosen];
+        }
+        $uses = [];
+        foreach ($this->appointments->findBy(['type' => 'cleaning']) as $appointment) {
+            $id = $appointment->getCleaningContact()?->getId();
+            if ($id !== null && isset($byId[$id])) {
+                $uses[$id] = ($uses[$id] ?? 0) + 1;
+            }
+        }
+        foreach ($this->schedules->findAll() as $schedule) {
+            $id = $schedule->getCleaningContact()?->getId();
+            if ($id !== null && isset($byId[$id])) {
+                $uses[$id] = ($uses[$id] ?? 0) + 1;
+            }
+        }
+        if ($uses !== []) {
+            arsort($uses);
+
+            return $byId[array_key_first($uses)];
+        }
+
+        return \count($candidates) === 1 ? $candidates[0] : null;
     }
 
     public function setCancelled(CleaningSchedule $schedule, \DateTimeImmutable $day, bool $cancelled): void

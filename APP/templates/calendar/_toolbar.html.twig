@@ -34,7 +34,7 @@
     <form class="report-form" method="get" action="{{ path('app_cleaning_report') }}" target="_blank" data-turbo="false" title="Reinigungsliste des Monats als PDF, zum Weiterleiten an die Reinigungsfirma">
         {% if cleaning_contacts|length > 1 %}
             <select class="input" name="contact" aria-label="Reinigungskraft">
-                {% for c in cleaning_contacts %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+                {% for c in cleaning_contacts %}<option value="{{ c.id }}" {{ (default_cleaning_contact ?? null) and default_cleaning_contact.id == c.id ? 'selected' }}>{{ c.name }}</option>{% endfor %}
             </select>
         {% elseif cleaning_contacts|length == 1 %}
             <input type="hidden" name="contact" value="{{ cleaning_contacts|first.id }}">

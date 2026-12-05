@@ -26,6 +26,7 @@ use App\Repository\TodoGroupRepository;
 use App\Repository\TodoRepository;
 use App\Enum\ContactRole;
 use App\Service\AppointmentManager;
+use App\Service\CleaningService;
 use App\Service\BruxApiSyncService;
 use App\Service\FieldOwnership;
 use Symfony\Component\Clock\ClockInterface;
@@ -62,6 +63,7 @@ final class CalendarPage
         private readonly FieldOwnership $ownership,
         private readonly BruxApiSyncService $sync,
         private readonly ProductionRepository $productions,
+        private readonly CleaningService $cleaning,
     ) {
     }
 
@@ -135,6 +137,7 @@ final class CalendarPage
             'todos_done_count' => $this->todos->count(['done' => true, 'group' => null]),
             'last_sync' => $this->sync->getLastSyncTime(),
             'cleaning_contacts' => $this->contacts->findByRole(ContactRole::CLEANING),
+            'default_cleaning_contact' => $this->cleaning->defaultContact(),
             'return_url' => $this->url($query),
             'can_create_performances' => $this->ownership->canCreatePerformances(),
             'now' => $this->clock->now(),
@@ -337,6 +340,8 @@ final class CalendarPage
             ->setStartDate($start)
             ->setEndDate((clone $start)->modify('+1 hour'))
             ->setRoom(\in_array($type, [AppointmentTypeEnum::CLEANING, AppointmentTypeEnum::HOLIDAY], true) ? null : $room)
+            // dropped again on saving unless it is a cleaning; preset in case the type is switched to one
+            ->setCleaningContact($this->cleaning->defaultContact())
             ->setAllDay($type === AppointmentTypeEnum::HOLIDAY);
     }
 

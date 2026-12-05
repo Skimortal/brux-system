@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Entity\CleaningSchedule;
+use App\Service\CleaningService;
 use App\Form\CleaningScheduleType;
 use App\Repository\CleaningScheduleRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -24,9 +25,9 @@ final class CleaningScheduleController extends AbstractController
     }
 
     #[Route('/neu', name: 'app_cleaning_schedule_new', methods: ['GET', 'POST'])]
-    public function new(Request $request, EntityManagerInterface $em): Response
+    public function new(Request $request, EntityManagerInterface $em, CleaningService $cleaning): Response
     {
-        return $this->form(new CleaningSchedule(), $request, $em);
+        return $this->form((new CleaningSchedule())->setCleaningContact($cleaning->defaultContact()), $request, $em);
     }
 
     #[Route('/{id}', name: 'app_cleaning_schedule_edit', methods: ['GET', 'POST'], requirements: ['id' => '\d+'])]
