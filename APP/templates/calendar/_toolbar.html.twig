@@ -1,5 +1,6 @@
 {% set groups = enum_cases('App\\Calendar\\EntryGroup') %}
-<div class="cal-toolbar">
+{# no prefetch on hover: every visit to the calendar is remembered as the last view #}
+<div class="cal-toolbar" data-turbo-prefetch="false">
     <div class="cal-nav">
         <a class="btn btn-icon btn-sm" href="{{ cal_path(query, {date: query.previousDate|date('Y-m-d')}) }}" aria-label="Zurück">{{ ux_icon('lucide:chevron-left') }}</a>
         <a class="btn btn-sm" href="{{ cal_path(query, {date: 'now'|date('Y-m-d')}) }}" title="Zum heutigen Tag">Heute</a>
@@ -22,7 +23,7 @@
     <button type="button" class="btn btn-primary btn-sm" data-action="quick-create#openDefault" data-date="{{ query.view == 'day' or not ('now'|date('Y-m-d') >= query.rangeStart|date('Y-m-d') and 'now'|date('Y-m-d') < query.rangeEnd|date('Y-m-d')) ? query.date|date('Y-m-d') : 'now'|date('Y-m-d') }}">{{ ux_icon('lucide:plus') }} Neu</button>
     {% endif %}
 </div>
-<div class="cal-filters">
+<div class="cal-filters" data-turbo-prefetch="false">
     {% for group in (hide_filters ?? false) ? [] : groups|filter(g => not (readonly ?? false) or g.value != 'keys') %}
         {% set off = query.isHidden(group) %}
         <a class="chip{{ off ? ' is-off' : '' }}" href="{{ path(cal_route(), query.toggleParams(group)) }}" aria-pressed="{{ off ? 'false' : 'true' }}" title="{{ off ? 'Einblenden' : 'Ausblenden' }}">

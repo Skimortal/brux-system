@@ -26,7 +26,10 @@ final class CalendarController extends AbstractController
             return $this->redirectToRoute('app_calendar', $last);
         }
         $query = CalendarQuery::fromRequest($request, $clock->now()->setTime(0, 0));
-        $session?->set(self::LAST_VIEW, array_intersect_key($query->params(), array_flip(['date', 'view', 'layout', 'hide'])));
+        // a page only loaded ahead on hover (Turbo prefetch) was not looked at
+        if ($request->headers->get('X-Sec-Purpose') !== 'prefetch') {
+            $session?->set(self::LAST_VIEW, array_intersect_key($query->params(), array_flip(['date', 'view', 'layout', 'hide'])));
+        }
 
         return $page->render($query, $request);
     }

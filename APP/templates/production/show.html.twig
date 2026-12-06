@@ -247,7 +247,7 @@
                         </div>
                     </div>
                     {{ include('calendar/_month.html.twig', {query: cal.query, link_frame: '_top', panel_link: path('app_production_show', {id: production.id, monat: month|date('Y-m')}) ~ '&panel='}) }}
-                    <div class="card-foot small"><a href="{{ path('app_calendar', {view: 'month', date: month|date('Y-m-d')}) }}" data-turbo-frame="_top">Im großen Kalender öffnen</a></div>
+                    <div class="card-foot small"><a href="{{ path('app_calendar', {view: 'month', date: month|date('Y-m-d')}) }}" data-turbo-frame="_top" data-turbo-prefetch="false">Im großen Kalender öffnen</a></div>
                 </section>
             </turbo-frame>
         {% endif %}
