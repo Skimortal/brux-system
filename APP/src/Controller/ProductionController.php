@@ -10,7 +10,9 @@ use App\Entity\ProductionPrice;
 use App\Form\ProductionType;
 use App\Repository\ProductionRepository;
 use App\Service\FieldOwnership;
+use App\Service\ProductionRelease;
 use App\Service\ProductionSchedule;
+use App\Security\ProductionAccess;
 use App\Service\WebsiteContent;
 use App\Service\WordPressPushService;
 use Doctrine\ORM\EntityManagerInterface;
@@ -41,7 +43,7 @@ final class ProductionController extends AbstractController
     }
 
     #[Route('/neu', name: 'app_production_new', methods: ['GET', 'POST'])]
-    public function new(Request $request, EntityManagerInterface $em, WordPressPushService $push, CalendarBuilder $calendar, SluggerInterface $slugger, FieldOwnership $ownership, CalendarPage $page, WebsiteContent $content, ProductionSchedule $schedule): Response
+    public function new(Request $request, EntityManagerInterface $em, WordPressPushService $push, CalendarBuilder $calendar, SluggerInterface $slugger, FieldOwnership $ownership, CalendarPage $page, WebsiteContent $content, ProductionSchedule $schedule, ProductionRelease $release, ProductionAccess $access): Response
     {
         $production = (new Production())->setGeneralInfo(WebsiteContent::DEFAULT_GENERAL_INFO);
         // every production on the website offers these two; the Kulturpass has a fixed limit of
@@ -50,11 +52,11 @@ final class ProductionController extends AbstractController
             $production->addPriceList((new ProductionPrice())->setPriceIndex(\count($production->getPriceList()))->setCategoryLabel($category)->setPriceLabel('0')->setParentReserved($seats));
         }
 
-        return $this->edit($production, $request, $em, $push, $calendar, $slugger, $ownership, $page, $content, $schedule);
+        return $this->edit($production, $request, $em, $push, $calendar, $slugger, $ownership, $page, $content, $schedule, $release, $access);
     }
 
     #[Route('/{id}', name: 'app_production_show', methods: ['GET', 'POST'], requirements: ['id' => '\d+'])]
-    public function edit(Production $production, Request $request, EntityManagerInterface $em, WordPressPushService $push, CalendarBuilder $calendar, SluggerInterface $slugger, FieldOwnership $ownership, CalendarPage $page, WebsiteContent $content, ProductionSchedule $schedule): Response
+    public function edit(Production $production, Request $request, EntityManagerInterface $em, WordPressPushService $push, CalendarBuilder $calendar, SluggerInterface $slugger, FieldOwnership $ownership, CalendarPage $page, WebsiteContent $content, ProductionSchedule $schedule, ProductionRelease $release, ProductionAccess $access): Response
     {
         // posts from WordPress are split into their sections the first time they are edited here
         $content->fillSections($production);
@@ -74,13 +76,25 @@ final class ProductionController extends AbstractController
                 $performance->alignPricesWithProduction();
             }
             $production->setContentHtml($content->render($production));
+            // entered by a production group: it belongs to the group and waits for the office
+            $isNew = $production->getId() === null;
+            if ($isNew && ($group = $access->currentGroup()) !== null) {
+                $release->holdBack($production, $group);
+            }
             $em->persist($production);
             $em->flush();
+            if ($isNew && $production->isAwaitingRelease()) {
+                $release->notifyOffice($production);
+            }
             $result = $push->pushProduction($production);
             if ($result['status'] === 'error') {
                 $this->addFlash('warning', 'Gespeichert, aber die Übertragung an die Website ist fehlgeschlagen: ' . ($result['message'] ?? ''));
             } else {
-                $this->addFlash('success', $production->isTentative() ? 'Produktion gespeichert. Vielleicht: sie geht erst an die Website, wenn sie fix ist.' : 'Produktion gespeichert.');
+                $this->addFlash('success', match (true) {
+                    $production->isAwaitingRelease() => 'Produktion gespeichert. Sie geht an die Website, sobald das BRUX-Büro sie freigegeben hat.',
+                    $production->isTentative() => 'Produktion gespeichert. Vielleicht: sie geht erst an die Website, wenn sie fix ist.',
+                    default => 'Produktion gespeichert.',
+                });
             }
 
             // created from the calendar: continue with the first performance on that day
@@ -89,7 +103,7 @@ final class ProductionController extends AbstractController
                 return $this->redirectToRoute('app_production_show', ['id' => $production->getId(), 'monat' => $start->format('Y-m'), 'panel' => 'pe-new', 'production' => $production->getId(), 'start' => $start->format('Y-m-d\TH:i')], 303);
             }
 
-            return $this->afterSave($request, 'app_production_index', [], 'app_production_show', $production->getId());
+            return $this->afterSave($request, $access->currentGroup() !== null ? 'app_group' : 'app_production_index', [], 'app_production_show', $production->getId());
         }
 
         $performances = $production->getEvents()->toArray();
@@ -106,7 +120,7 @@ final class ProductionController extends AbstractController
         $month = $month->modify('first day of this month')->setTime(0, 0);
 
         // a performance of this production opens in the side panel of this page
-        $panel = $production->getId() !== null ? $this->performancePanel($production, $request, $page) : null;
+        $panel = $production->getId() !== null ? $this->productionPanel($production, $request, $page) : null;
 
         return $this->render('production/show.html.twig', [
             'production' => $production,
@@ -172,14 +186,21 @@ final class ProductionController extends AbstractController
     /**
      * @return array<string, mixed>|null
      */
-    private function performancePanel(Production $production, Request $request, CalendarPage $page): ?array
+    /**
+     * A performance or production appointment of this production, opened in the side panel of
+     * this page (production groups work only here, not in the office calendar).
+     */
+    private function productionPanel(Production $production, Request $request, CalendarPage $page): ?array
     {
         $id = $request->query->getString('panel');
-        if (!preg_match('/^pe-(\d+|new)$/', $id)) {
+        if (!preg_match('/^(pe|a)-(\d+|new)$/', $id)) {
             return null;
         }
         $panel = $page->panel($id, $request);
+        if (str_ends_with($id, '-new')) {
+            return $panel;
+        }
 
-        return $panel['performance']->getProduction() === $production || $id === 'pe-new' ? $panel : null;
+        return ($panel['performance'] ?? $panel['appointment'] ?? null)?->getProduction() === $production ? $panel : null;
     }
 }

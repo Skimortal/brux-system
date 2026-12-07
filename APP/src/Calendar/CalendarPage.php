@@ -334,9 +334,14 @@ final class CalendarPage
         $start = \DateTime::createFromFormat('Y-m-d\TH:i', $request->query->getString('start'))
             ?: (new \DateTime())->setTime((int) date('H') + 1, 0);
         $room = $request->query->getInt('room') > 0 ? $this->rooms->find($request->query->getInt('room')) : null;
+        // opened from a production's page: the appointment belongs to that production
+        $production = $type === AppointmentTypeEnum::PRODUCTION && $request->query->getInt('production') > 0
+            ? $this->productions->find($request->query->getInt('production'))
+            : null;
 
         return (new Appointment())
             ->setType($type)
+            ->setProduction($production)
             ->setStartDate($start)
             ->setEndDate((clone $start)->modify('+1 hour'))
             ->setRoom(\in_array($type, [AppointmentTypeEnum::CLEANING, AppointmentTypeEnum::HOLIDAY], true) ? null : $room)

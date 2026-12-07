@@ -1,0 +1,7 @@
+{% extends 'email/_layout.html.twig' %}
+{% block subject %}Zur Freigabe: {{ production }} ({{ group }}){% endblock %}
+{% block content %}
+    <p><strong>{{ group }}</strong> hat im Haussystem eine neue Produktion eingetragen: <strong>{{ production }}</strong>.</p>
+    <p>Sie steht schon im Kalender, geht aber erst an die Website, wenn ihr sie freigebt. Auf der Produktionsseite findet ihr dafür den Knopf „Freigeben“.</p>
+    {{ include('email/_button.html.twig', {url: url, label: 'Produktion ansehen'}) }}
+{% endblock %}

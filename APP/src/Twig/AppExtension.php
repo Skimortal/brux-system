@@ -3,8 +3,10 @@
 namespace App\Twig;
 
 use App\Calendar\CalendarQuery;
+use App\Entity\User;
 use App\Service\WebsiteContent;
 use App\Service\WordPressPushService;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Twig\Extension\AbstractExtension;
@@ -18,6 +20,7 @@ final class AppExtension extends AbstractExtension
         private readonly WordPressPushService $push,
         private readonly RequestStack $requests,
         private readonly WebsiteContent $content,
+        private readonly Security $security,
     ) {
     }
 
@@ -74,6 +77,8 @@ final class AppExtension extends AbstractExtension
         return match (true) {
             str_starts_with($route, 'app_technician') => 'app_technician',
             str_starts_with($route, 'app_board') => 'app_board',
+            // a production group's pages (production, panels) lead back to its own calendar
+            $this->security->getUser() instanceof User && $this->security->getUser()->isProductionGroup() => 'app_group',
             default => 'app_calendar',
         };
     }

@@ -90,8 +90,8 @@ class User extends Base implements UserInterface, PasswordAuthenticatedUserInter
     public function getRoles(): array
     {
         $roles = $this->roles;
-        // technicians and the board only get their read-only area, every other account works with the data
-        if (!$this->isReadOnly()) {
+        // technicians, the board and production groups only get their own area, every other account works with the data
+        if (!$this->isRestricted()) {
             $roles[] = 'ROLE_USER';
         }
 
@@ -116,12 +116,25 @@ class User extends Base implements UserInterface, PasswordAuthenticatedUserInter
         return $this->isTechnician() || $this->isBoard();
     }
 
+    /** A production group (e.g. Vorbrenner): enters and edits only its own productions. */
+    public function isProductionGroup(): bool
+    {
+        return $this->roles === ['ROLE_PRODUCTION'];
+    }
+
+    /** Accounts without access to the office pages: technicians, the board and production groups. */
+    public function isRestricted(): bool
+    {
+        return $this->isReadOnly() || $this->isProductionGroup();
+    }
+
     /** Where the account starts after logging in. */
     public function getHomeRoute(): string
     {
         return match (true) {
             $this->isTechnician() => 'app_technician',
             $this->isBoard() => 'app_board',
+            $this->isProductionGroup() => 'app_group',
             default => 'app_calendar',
         };
     }

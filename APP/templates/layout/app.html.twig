@@ -9,9 +9,10 @@
 ] %}
 {% set staff = is_granted('ROLE_USER') %}
 {% if not staff %}
-    {# technicians and the board: only their read-only area #}
+    {# technicians, the board and production groups: only their own area #}
     {% set home = app.user.homeRoute %}
-    {% set nav = [{route: home, icon: 'lucide:calendar', label: home == 'app_board' ? 'Veranstaltungen' : 'Termine', match: home}] %}
+    {% set nav = [{route: home, icon: 'lucide:calendar', label: home == 'app_board' ? 'Veranstaltungen' : (home == 'app_group' ? 'Kalender & Produktionen' : 'Termine'), match: home}] %}
+    {% if home == 'app_group' %}{% set nav = nav|merge([{route: 'app_production_new', icon: 'lucide:ticket-plus', label: 'Neue Produktion', match: 'app_production'}]) %}{% endif %}
 {% endif %}
 {% set current = app.request.attributes.get('_route') ?? '' %}
 

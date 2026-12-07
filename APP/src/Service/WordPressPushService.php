@@ -27,6 +27,8 @@ class WordPressPushService
 
     public const TENTATIVE = 'Vielleicht: wird erst an die Website übertragen, wenn es fix ist.';
 
+    public const AWAITING_RELEASE = 'Wartet auf die Freigabe durch das BRUX-Büro, erst dann geht sie an die Website.';
+
     private const NOT_YET_DELETABLE = 'Was auf der Website steht, kann erst gelöscht werden, wenn die Website-Schnittstelle eingerichtet ist. Sonst käme es mit dem nächsten Import zurück.';
 
     public function __construct(
@@ -89,6 +91,10 @@ class WordPressPushService
         if ($production->isTentative()) {
             return ['status' => 'skipped', 'message' => self::TENTATIVE];
         }
+        // entered by a production group: the office releases it first (its performances wait with it)
+        if ($production->isAwaitingRelease()) {
+            return ['status' => 'skipped', 'message' => self::AWAITING_RELEASE];
+        }
         $created = $production->getExternalId() === null;
         $result = $this->request('PUT', '/production', $this->buildProductionPayload($production));
         if ($result['status'] === 'skipped') {
@@ -127,7 +133,7 @@ class WordPressPushService
     {
         $production = $event->getProduction();
         // WordPress needs the production before its performances; pushing it takes them along
-        if ($production !== null && ($production->getExternalId() === null || $production->isTentative())) {
+        if ($production !== null && ($production->getExternalId() === null || $production->isTentative() || $production->isAwaitingRelease())) {
             return $this->pushProduction($production);
         }
 

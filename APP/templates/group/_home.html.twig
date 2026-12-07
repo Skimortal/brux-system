@@ -1,0 +1,24 @@
+{# Side column of a production group: its own productions. #}
+<div class="side-scroll">
+    <section class="side-block" aria-labelledby="own-title">
+        <div class="side-block-head">
+            <h2 id="own-title">{{ ux_icon('lucide:ticket') }} Eure Produktionen <span class="count">{{ productions|length }}</span></h2>
+            <a class="btn btn-sm btn-primary" href="{{ path('app_production_new') }}" data-turbo-frame="_top">{{ ux_icon('lucide:plus') }} Neue Produktion</a>
+        </div>
+        {% for p in productions %}
+            <a class="key-row" href="{{ path('app_production_show', {id: p.id}) }}" data-turbo-frame="_top">
+                <span class="grow" style="min-width:0">
+                    <strong>{{ p.title }}</strong>
+                    <span class="small muted" style="display:block">
+                        {{ p.events|length }} Vorstellung{{ p.events|length == 1 ? '' : 'en' }}
+                        {% if p.awaitingRelease %} · wartet auf Freigabe{% elseif p.permalink %} · auf der Website{% endif %}
+                    </span>
+                </span>
+                {{ ux_icon('lucide:chevron-right') }}
+            </a>
+        {% else %}
+            <p class="small muted" style="padding: 4px 18px 14px">Noch keine. Mit „Neue Produktion“ legt ihr die erste an, danach Vorstellungen, Proben und alle weiteren Termine.</p>
+        {% endfor %}
+    </section>
+    <div class="note" style="margin:14px 18px">{{ ux_icon('lucide:info') }}<span>Der Kalender zeigt alles, was im Haus los ist, damit ihr freie Tage findet. Ändern könnt ihr nur eure eigenen Produktionen. Neue Produktionen gehen an die Website, sobald das BRUX-Büro sie freigegeben hat.</span></div>
+</div>

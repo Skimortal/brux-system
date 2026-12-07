@@ -90,6 +90,18 @@ final class WordPressPushServiceTest extends TestCase
         self::assertSame('aktiv', $this->requests[1]['body']['status'], 'fixed, it goes online with its own status again');
     }
 
+    public function testProductionOfAGroupWaitsForTheRelease(): void
+    {
+        $production = (new Production())->setTitle('Vorbrenner Abend')->setAwaitingRelease(true);
+        $performance = (new ProductionEvent())->setDate(new \DateTime('2027-03-05'))->setTimeFrom('20:00');
+        $production->addEvent($performance);
+        $service = $this->service([]);
+
+        self::assertSame('skipped', $service->pushProduction($production)['status']);
+        self::assertSame('skipped', $service->pushProductionEvent($performance)['status']);
+        self::assertSame([], $this->requests, 'nothing reaches the website before the release');
+    }
+
     public function testWordPressProductionOnlyCarriesFieldsOwnedHere(): void
     {
         $production = (new Production())->setTitle('Aus WordPress')->setExternalId(1977);

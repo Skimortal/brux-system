@@ -25,12 +25,16 @@ final class TechnicianAccessDeniedHandler implements AccessDeniedHandlerInterfac
     public function handle(Request $request, AccessDeniedException $accessDeniedException): ?Response
     {
         $user = $this->security->getUser();
-        if (!$user instanceof User || !$user->isReadOnly() || !$request->isMethod('GET')) {
+        if (!$user instanceof User || !$user->isRestricted() || !$request->isMethod('GET')) {
             return null;
         }
         $session = $request->hasSession() ? $request->getSession() : null;
         if ($session instanceof FlashBagAwareSessionInterface) {
-            $session->getFlashBag()->add('warning', $user->isBoard() ? 'Diese Seite ist nur für das Büro. Hier siehst du alle Veranstaltungen.' : 'Diese Seite ist nur für das Büro. Hier siehst du alle Termine und deine Einsätze.');
+            $session->getFlashBag()->add('warning', match (true) {
+                $user->isBoard() => 'Diese Seite ist nur für das Büro. Hier siehst du alle Veranstaltungen.',
+                $user->isProductionGroup() => 'Diese Seite ist nur für das Büro. Hier seht ihr den Kalender und eure Produktionen.',
+                default => 'Diese Seite ist nur für das Büro. Hier siehst du alle Termine und deine Einsätze.',
+            });
         }
 
         return new RedirectResponse($this->urls->generate($user->getHomeRoute()));

@@ -13,6 +13,7 @@ enum EmailTemplateKey: string
     case VOLUNTEER_ASSIGNED = 'volunteer_assigned';
     case TECHNICIAN_DIGEST = 'technician_digest';
     case PRODUCTION_SCHEDULE = 'production_schedule';
+    case PRODUCTION_RELEASE = 'production_release';
 
     public function label(): string
     {
@@ -27,6 +28,7 @@ enum EmailTemplateKey: string
             self::VOLUNTEER_ASSIGNED         => 'Freiwillige: eingeteilt',
             self::TECHNICIAN_DIGEST          => 'Technik & Freiwillige: Sammelmail',
             self::PRODUCTION_SCHEDULE        => 'Produktion: Terminübersicht',
+            self::PRODUCTION_RELEASE         => 'Büro: Produktion wartet auf Freigabe',
         };
     }
 

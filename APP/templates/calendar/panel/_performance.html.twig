@@ -134,6 +134,8 @@
         {% endif %}
     </div>
 
+    {# staffing, open call and keys are the office's business, not a production group's #}
+    {% if is_granted('ROLE_USER') %}
     {% set f = panel.staffing_form %}
     {{ form_start(f, {action: path('app_performance_staffing', {id: pe.id}), attr: {id: 'staffing-form', class: 'panel-section', 'data-turbo-frame': '_top'}}) }}
         <input type="hidden" name="_return" value="{{ return_url }}">
@@ -150,6 +152,7 @@
     {% endif %}
 
     {{ include('calendar/panel/_loans_for.html.twig', {loans: panel.loans, new_params: {panel: 'kl-new'}, extra: 'performance=' ~ pe.id}) }}
+    {% endif %}
 </div>
 <div data-pane="produktion" role="tabpanel" hidden>
     {{ include('calendar/panel/_production_info.html.twig', {production: production}) }}
@@ -158,11 +161,11 @@
 <div class="panel-foot">
     {% if production.permalink %}<a class="btn btn-sm" href="{{ production.permalink }}" target="_blank" rel="noopener">{{ ux_icon('lucide:globe') }} Website</a>{% endif %}
     {% if on_production %}
-        <a class="btn btn-sm btn-ghost" href="{{ path('app_calendar', {date: pe.date ? pe.date|date('Y-m-d') : null, panel: 'pe-' ~ pe.id}) }}" data-turbo-frame="_top">{{ ux_icon('lucide:calendar') }} Im Kalender zeigen</a>
+        <a class="btn btn-sm btn-ghost" href="{{ path(cal_route(), {date: pe.date ? pe.date|date('Y-m-d') : null, panel: 'pe-' ~ pe.id}) }}" data-turbo-frame="_top">{{ ux_icon('lucide:calendar') }} Im Kalender zeigen</a>
     {% else %}
         <a class="btn btn-sm btn-ghost" href="{{ path('app_production_show', {id: production.id, monat: pe.date ? pe.date|date('Y-m') : null}) }}" data-turbo-frame="_top">Zur Produktion</a>
     {% endif %}
-    {% if not panel.locked and is_granted('ROLE_ADMIN') %}
+    {% if not panel.locked and (is_granted('ROLE_ADMIN') or is_granted('ROLE_PRODUCTION')) %}
         <form method="post" action="{{ path('app_performance_delete', {id: pe.id}) }}" data-turbo-frame="_top" data-turbo-confirm="Vorstellung löschen? Die Besetzung wird mitgelöscht." style="margin-left:auto">
             <input type="hidden" name="_token" value="{{ csrf_token('delete-performance-' ~ pe.id) }}">
             <input type="hidden" name="_return" value="{{ return_url }}">

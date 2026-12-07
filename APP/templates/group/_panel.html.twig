@@ -1,0 +1,32 @@
+{# Read-only details of a calendar entry for a production group; its own productions link to their page. #}
+{% set p = panel %}
+{% set a = p.appointment %}
+{% set pe = p.performance %}
+{% set start = pe ? pe.startsAt : (a ? a.startDate : null) %}
+{% set end = pe ? pe.endsAt : (a ? a.endDate : null) %}
+{% set all_day = pe ? pe.allDay : (a ? a.allDay : false) %}
+{% set room = pe ? pe.room : (a ? a.room : (p.production ? p.production.stayRoom : null)) %}
+<div class="panel-head">
+    <div class="top">
+        <a class="btn btn-ghost btn-sm" href="{{ cal_path(query, {panel: null}) }}" style="padding-left:6px">{{ ux_icon('lucide:arrow-left') }} Eure Produktionen</a>
+        <span class="badge">{{ pe ? 'Vorstellung' : (a ? a.type.shortLabel : 'Im Haus') }}</span>
+    </div>
+    <h2 id="panel-title">{{ pe ? p.production.title : (a ? a.displayTitle : p.production.title) }}</h2>
+    <div class="tech-facts">
+        {% if start %}
+            <div class="fact">{{ ux_icon('lucide:calendar') }}<strong>{{ start|de_date('EEEE, d. MMMM') }}</strong></div>
+            <div class="fact">{{ ux_icon('lucide:clock') }}<strong>{{ all_day ? 'ganztägig' : start|date('H:i') ~ (end ? '–' ~ end|date('H:i') : '') ~ ' Uhr' }}</strong></div>
+        {% elseif p.production and p.production.stayFrom %}
+            <div class="fact">{{ ux_icon('lucide:house') }}<strong>im Haus {{ p.production.stayFrom|de_date('d.M.') }}{{ p.production.stayUntil ? '–' ~ p.production.stayUntil|de_date('d.M.') }}</strong></div>
+        {% endif %}
+        <div class="fact">{{ ux_icon('lucide:map-pin') }}<strong>{{ room ? room.name : 'ganzes Haus' }}</strong></div>
+    </div>
+</div>
+<div class="panel-body">
+    {% if p.own %}
+        <div class="note">{{ ux_icon('lucide:pencil') }}<span>Das ist eure Produktion. Bearbeiten, Vorstellungen und weitere Termine anlegen könnt ihr auf ihrer Seite.</span></div>
+        <a class="btn btn-primary btn-block" href="{{ path('app_production_show', {id: p.production.id, panel: pe ? 'pe-' ~ pe.id : (a ? 'a-' ~ a.id : null), monat: start ? start|date('Y-m') : null}) }}" data-turbo-frame="_top">{{ ux_icon('lucide:pencil') }} {{ pe or a ? 'Termin bearbeiten' : 'Produktion öffnen' }}</a>
+    {% else %}
+        <p class="small muted">Belegt. Dieser Termin gehört nicht zu euren Produktionen.</p>
+    {% endif %}
+</div>

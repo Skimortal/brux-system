@@ -101,7 +101,7 @@ final class UserController extends AbstractController
     private static function highestRole(User $user): string
     {
         $roles = $user->getAssignedRoles();
-        foreach (['ROLE_SUPERUSER', 'ROLE_ADMIN', 'ROLE_TECHNICIAN', 'ROLE_BOARD'] as $role) {
+        foreach (['ROLE_SUPERUSER', 'ROLE_ADMIN', 'ROLE_TECHNICIAN', 'ROLE_BOARD', 'ROLE_PRODUCTION'] as $role) {
             if (\in_array($role, $roles, true)) {
                 return $role;
             }
@@ -117,6 +117,7 @@ final class UserController extends AbstractController
             'ROLE_ADMIN' => 'Verwaltung',
             'ROLE_TECHNICIAN' => 'Techniker:in',
             'ROLE_BOARD' => 'Vorstand',
+            'ROLE_PRODUCTION' => 'Produktion',
             default => 'Mitarbeit',
         };
     }

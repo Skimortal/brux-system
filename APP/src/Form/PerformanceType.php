@@ -8,6 +8,7 @@ use App\Entity\ProductionEvent;
 use App\Entity\Room;
 use App\Enum\EventReservationStatus;
 use App\Enum\EventStatus;
+use App\Security\ProductionAccess;
 use App\Service\FieldOwnership;
 use Doctrine\ORM\EntityRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
@@ -31,7 +32,7 @@ final class PerformanceType extends AbstractType
 {
     public const NAME = 'performance';
 
-    public function __construct(private readonly FieldOwnership $ownership)
+    public function __construct(private readonly FieldOwnership $ownership, private readonly ProductionAccess $access)
     {
     }
 
@@ -46,6 +47,7 @@ final class PerformanceType extends AbstractType
         $performance = $builder->getData();
         $locked = fn (string $field): bool => $this->ownership->isLocked($performance, $field);
         $ownership = $this->ownership;
+        $group = $this->access->currentGroup();
         // one row per price of the production, so the form shows what WordPress has
         $performance->alignPricesWithProduction();
 
@@ -54,9 +56,12 @@ final class PerformanceType extends AbstractType
                 'class' => Production::class,
                 'label' => 'Produktion',
                 'placeholder' => 'Produktion wählen',
-                'query_builder' => static fn (EntityRepository $r) => $ownership->canCreatePerformances()
-                    ? $r->createQueryBuilder('p')->orderBy('p.title', 'ASC')
-                    : $r->createQueryBuilder('p')->andWhere('p.externalId IS NULL')->orderBy('p.title', 'ASC'),
+                'query_builder' => static fn (EntityRepository $r) => match (true) {
+                    // a production group adds performances to its own productions only
+                    $group !== null => $r->createQueryBuilder('p')->andWhere('p.owner = :group')->setParameter('group', $group)->orderBy('p.title', 'ASC'),
+                    $ownership->canCreatePerformances() => $r->createQueryBuilder('p')->orderBy('p.title', 'ASC'),
+                    default => $r->createQueryBuilder('p')->andWhere('p.externalId IS NULL')->orderBy('p.title', 'ASC'),
+                },
                 'choice_label' => 'title',
                 'constraints' => [new NotNull(message: 'Bitte eine Produktion wählen.')],
                 'attr' => ['data-controller' => 'tom-select'],
@@ -64,7 +69,7 @@ final class PerformanceType extends AbstractType
             ]);
         }
 
-        if ($performance->getId() === null) {
+        if ($performance->getId() === null && $group === null) {
             // the staffing only exists once the performance is saved; this sends it out right after
             $builder->add('openCall', CheckboxType::class, [
                 'label' => 'Technik gleich ausschreiben',

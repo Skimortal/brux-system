@@ -4,7 +4,7 @@
 {% block title %}{{ is_new ? 'Neue Produktion' : production.title }}{% endblock %}
 {% block content %}
 <div class="page page-wide">
-    <div class="crumbs small muted" style="margin-bottom:10px"><a href="{{ path('app_production_index') }}">Produktionen</a> /</div>
+    <div class="crumbs small muted" style="margin-bottom:10px">{% if is_granted('ROLE_USER') %}<a href="{{ path('app_production_index') }}">Produktionen</a>{% else %}<a href="{{ path('app_group') }}">Eure Produktionen</a>{% endif %} /</div>
     {% set has_text = production.contentHtml or production.excerptHtml %}
     <header class="prod-hero{{ production.postThumbnailUrl ? ' has-image' : '' }}">
         {% if production.postThumbnailUrl %}
@@ -16,6 +16,8 @@
                     <h1>{{ is_new ? 'Neue Produktion' : production.title }}</h1>
                     {% if not is_new %}
                         <div class="row-wrap">
+                            {% if production.awaitingRelease %}<span class="badge badge-warn">{{ ux_icon('lucide:hourglass') }} Wartet auf Freigabe</span>{% endif %}
+                            {% if production.owner %}<span class="badge">{{ ux_icon('lucide:users') }} eingetragen von {{ production.owner.fullname }}</span>{% endif %}
                             {% if production.tentative %}<span class="badge badge-warn">{{ ux_icon('lucide:circle-dashed') }} Vielleicht</span>{% endif %}
                             {% if production.fromWordPress %}<span class="badge badge-accent">WordPress-ID {{ production.externalId }}</span>{% else %}<span class="badge">eigene Produktion</span>{% endif %}
                             {% for label in production.requirementLabels %}<span class="badge badge-square">{{ label }}</span>{% endfor %}
@@ -25,6 +27,18 @@
                 </div>
                 {% if production.permalink %}<a class="btn" href="{{ production.permalink }}" target="_blank" rel="noopener">{{ ux_icon('lucide:globe') }} Auf Website ansehen</a>{% endif %}
             </div>
+            {% if not is_new and production.awaitingRelease %}
+                {% if is_granted('ROLE_USER') %}
+                    <form class="note note-warn release-note" method="post" action="{{ path('app_production_release', {id: production.id}) }}" data-turbo="false">
+                        {{ ux_icon('lucide:hourglass') }}
+                        <span class="grow">Von {{ production.owner ? production.owner.fullname : 'einer Gruppe' }} eingetragen. Steht im Kalender, geht aber erst nach eurer Freigabe an die Website. „Freigeben“ veröffentlicht sie dort mit allen Vorstellungen.</span>
+                        <input type="hidden" name="_token" value="{{ csrf_token('release-' ~ production.id) }}">
+                        <button class="btn btn-sm btn-primary" type="submit">{{ ux_icon('lucide:check') }} Freigeben</button>
+                    </form>
+                {% else %}
+                    <div class="note note-warn">{{ ux_icon('lucide:hourglass') }}<span>Steht schon im Kalender des BRUX. Auf die Website kommt sie, sobald das BRUX-Büro sie freigegeben hat.</span></div>
+                {% endif %}
+            {% endif %}
             {% if has_text %}
                 <div class="expandable" data-controller="expand">
                     <div class="expandable-text about-text" data-expand-target="text">{{ include('production/_about.html.twig') }}</div>
@@ -247,7 +261,7 @@
                         </div>
                     </div>
                     {{ include('calendar/_month.html.twig', {query: cal.query, link_frame: '_top', panel_link: path('app_production_show', {id: production.id, monat: month|date('Y-m')}) ~ '&panel='}) }}
-                    <div class="card-foot small"><a href="{{ path('app_calendar', {view: 'month', date: month|date('Y-m-d')}) }}" data-turbo-frame="_top" data-turbo-prefetch="false">Im großen Kalender öffnen</a></div>
+                    <div class="card-foot small"><a href="{{ path(cal_route(), {view: 'month', date: month|date('Y-m-d')}) }}" data-turbo-frame="_top" data-turbo-prefetch="false">Im großen Kalender öffnen</a></div>
                 </section>
             </turbo-frame>
         {% endif %}
@@ -262,7 +276,7 @@
                 <div>
                     {% for pe in performances %}
                         {% set past = pe.date and pe.date < today %}
-                        <a class="key-row{{ panel and panel.performance.id == pe.id ? ' is-selected' }}" href="{{ path('app_production_show', {id: production.id, panel: 'pe-' ~ pe.id, monat: pe.date ? pe.date|date('Y-m') : null}) }}" style="{{ past ? 'opacity:.55' }}">
+                        <a class="key-row{{ panel and panel.performance is defined and panel.performance.id == pe.id ? ' is-selected' }}" href="{{ path('app_production_show', {id: production.id, panel: 'pe-' ~ pe.id, monat: pe.date ? pe.date|date('Y-m') : null}) }}" style="{{ past ? 'opacity:.55' }}">
                             <span class="grow">
                                 <span class="name" style="display:block">{{ pe.startsAt ? pe.startsAt|de_date('EE d. MMM y') : 'ohne Datum' }}{{ pe.timeFrom ? ' · ' ~ pe.timeFrom : '' }}</span>
                                 <span class="line" style="display:block">{{ pe.room ? pe.room.name : 'ohne Raum' }}{% if pe.quota %} · {{ pe.seatsTaken ?? 0 }}/{{ pe.quota }} reserviert{% endif %}{% if pe.appointment %} · Besetzung{% endif %}</span>
@@ -277,16 +291,19 @@
             <section class="card" id="termine">
                 <div class="card-head">
                     <h2>Alle Termine <span class="badge">{{ schedule|length }}</span></h2>
-                    <a class="btn btn-sm" href="{{ path('app_production_schedule_pdf', {id: production.id}) }}" target="_blank" rel="noopener" data-turbo="false">{{ ux_icon('lucide:file-down') }} PDF</a>
+                    <div class="row">
+                        <a class="btn btn-sm" href="{{ path('app_production_show', {id: production.id, monat: month|date('Y-m'), panel: 'a-new', type: 'production', production: production.id, start: (month|date('Y-m') == 'now'|date('Y-m') ? 'now'|date('Y-m-d') : month|date('Y-m-d')) ~ 'T10:00'}) }}" title="Probe, HP, GP, Aufbau, Leuchten …">{{ ux_icon('lucide:plus') }} Termin</a>
+                        <a class="btn btn-sm" href="{{ path('app_production_schedule_pdf', {id: production.id}) }}" target="_blank" rel="noopener" data-turbo="false">{{ ux_icon('lucide:file-down') }} PDF</a>
+                    </div>
                 </div>
                 <div class="schedule-list">
                     {% for e in schedule %}
-                        <div class="schedule-row{{ e.start < today ? ' is-past' }}{{ e.performance ? ' is-performance' }}">
+                        <a class="schedule-row{{ e.start < today ? ' is-past' }}{{ e.performance ? ' is-performance' }}{{ panel and app.request.query.get('panel') == e.panel ? ' is-selected' }}" href="{{ path('app_production_show', {id: production.id, monat: e.start|date('Y-m'), panel: e.panel}) }}">
                             <span class="d">{{ e.start|de_date('EE d.M.yy') }}</span>
                             <span class="mono">{{ e.allDay ? 'ganztägig' : e.start|date('H:i') }}</span>
                             <span class="k">{{ e.kind }}{% if e.note %} <span class="small muted">· {{ e.note }}</span>{% endif %}</span>
                             <span class="r small muted">{{ e.room ?? '' }}</span>
-                        </div>
+                        </a>
                     {% else %}
                         <div class="empty">Noch keine Termine.</div>
                     {% endfor %}

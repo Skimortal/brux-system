@@ -13,6 +13,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\ExpressionLanguage\Expression;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Validator\Constraints\File;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
@@ -43,7 +44,7 @@ final class ProductionFileController extends AbstractController
     }
 
     #[Route('/produktionen/{id}/dateien', name: 'app_production_file_upload', methods: ['POST'], requirements: ['id' => '\d+'])]
-    #[IsGranted('ROLE_USER')]
+    #[IsGranted(new Expression("is_granted('ROLE_USER') or is_granted('ROLE_PRODUCTION')"))]
     public function upload(Production $production, Request $request, ValidatorInterface $validator): Response
     {
         if (!$this->isCsrfTokenValid('production-file', (string) $request->request->get('_token'))) {
@@ -86,7 +87,7 @@ final class ProductionFileController extends AbstractController
     }
 
     #[Route('/dateien/{id}', name: 'app_production_file_download', methods: ['GET'], requirements: ['id' => '\d+'])]
-    #[IsGranted('ROLE_TECHNICIAN')]
+    #[IsGranted(new Expression("is_granted('ROLE_TECHNICIAN') or is_granted('ROLE_PRODUCTION')"))]
     public function download(ProductionFile $file): Response
     {
         $path = $this->dir . '/' . $file->getStoredName();
@@ -108,7 +109,7 @@ final class ProductionFileController extends AbstractController
     }
 
     #[Route('/dateien/{id}/loeschen', name: 'app_production_file_delete', methods: ['POST'], requirements: ['id' => '\d+'])]
-    #[IsGranted('ROLE_USER')]
+    #[IsGranted(new Expression("is_granted('ROLE_USER') or is_granted('ROLE_PRODUCTION')"))]
     public function delete(ProductionFile $file, Request $request): Response
     {
         if (!$this->isCsrfTokenValid('production-file', (string) $request->request->get('_token'))) {

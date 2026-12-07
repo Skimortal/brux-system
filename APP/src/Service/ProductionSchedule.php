@@ -34,7 +34,7 @@ class ProductionSchedule
     }
 
     /**
-     * @return list<array{start: \DateTimeImmutable, end: ?\DateTimeImmutable, allDay: bool, kind: string, room: ?string, note: ?string, performance: bool}> by start
+     * @return list<array{start: \DateTimeImmutable, end: ?\DateTimeImmutable, allDay: bool, kind: string, room: ?string, note: ?string, performance: bool, panel: string}> by start
      */
     public function entries(Production $production): array
     {
@@ -51,6 +51,7 @@ class ProductionSchedule
                 'room' => $performance->getRoom()?->getName(),
                 'note' => $performance->isCancelled() ? 'abgesagt' : ($performance->isPencilledIn() ? 'vielleicht' : null),
                 'performance' => true,
+                'panel' => 'pe-' . $performance->getId(),
             ];
         }
         /** @var Appointment $appointment */
@@ -68,6 +69,7 @@ class ProductionSchedule
                 // only the exception is worth a note: still just reserved
                 'note' => $appointment->getStatus() === AppointmentStatusEnum::RESERVED ? 'reserviert' : null,
                 'performance' => false,
+                'panel' => 'a-' . $appointment->getId(),
             ];
         }
         usort($rows, static fn (array $a, array $b) => $a['start'] <=> $b['start']);

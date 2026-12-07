@@ -12,6 +12,7 @@ use App\Enum\CleaningArea;
 use App\Enum\ContactRole;
 use App\Enum\EventTypeEnum;
 use App\Repository\ContactRepository;
+use App\Security\ProductionAccess;
 use Doctrine\ORM\EntityRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
@@ -25,6 +26,7 @@ use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Validator\Constraints\NotNull;
 
 /**
  * One form for all appointment types; sections are shown or hidden by the
@@ -33,16 +35,23 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
  */
 final class AppointmentType extends AbstractType
 {
+    public function __construct(private readonly ProductionAccess $access)
+    {
+    }
+
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         /** @var Appointment|null $appointment */
         $appointment = $builder->getData();
         $staffing = $options['staffing'];
+        // a production group only enters production appointments of its own productions, without staffing
+        $group = $this->access->currentGroup();
 
         if (!$staffing) {
             $builder
                 ->add('type', EnumType::class, [
                     'class' => AppointmentTypeEnum::class,
+                    'choices' => $group !== null ? [AppointmentTypeEnum::PRODUCTION] : AppointmentTypeEnum::cases(),
                     'label' => 'Art des Termins',
                     'expanded' => true,
                     'choice_label' => static fn (AppointmentTypeEnum $t) => $t->shortLabel(),
@@ -56,9 +65,12 @@ final class AppointmentType extends AbstractType
                 ->add('production', EntityType::class, [
                     'class' => Production::class,
                     'label' => 'Produktion',
-                    'required' => false,
+                    'required' => $group !== null,
                     'placeholder' => 'Produktion wählen',
-                    'query_builder' => static fn (EntityRepository $r) => $r->createQueryBuilder('p')->orderBy('p.title', 'ASC'),
+                    'query_builder' => static fn (EntityRepository $r) => $group !== null
+                        ? $r->createQueryBuilder('p')->andWhere('p.owner = :group')->setParameter('group', $group)->orderBy('p.title', 'ASC')
+                        : $r->createQueryBuilder('p')->orderBy('p.title', 'ASC'),
+                    'constraints' => $group !== null ? [new NotNull(message: 'Bitte eine eurer Produktionen wählen.')] : [],
                     'choice_label' => 'title',
                     'choice_attr' => static fn (Production $p) => ['data-needs' => implode(' · ', $p->getRequirementLabels())],
                     'attr' => ['data-controller' => 'tom-select', 'data-action' => 'change->appointment-form#update'],
@@ -83,8 +95,9 @@ final class AppointmentType extends AbstractType
                     'widget' => 'single_text',
                     'attr' => ['data-appointment-form-target' => 'end'],
                 ])
-                ->add('allDay', CheckboxType::class, ['label' => 'Ganztägig', 'required' => false])
-                ->add('cleaningContact', EntityType::class, [
+                ->add('allDay', CheckboxType::class, ['label' => 'Ganztägig', 'required' => false]);
+            if ($group === null) {
+                $builder->add('cleaningContact', EntityType::class, [
                     'class' => Contact::class,
                     'label' => 'Reinigungskraft',
                     'required' => false,
@@ -103,6 +116,7 @@ final class AppointmentType extends AbstractType
                     'attr' => ['data-style' => 'checks'],
                     'row_attr' => ['data-appointment-form-target' => 'cleaning'],
                 ]);
+            }
 
             if ($appointment === null || !$appointment->isInSeries()) {
                 $builder
@@ -167,9 +181,9 @@ final class AppointmentType extends AbstractType
                 'label' => 'Externe Techniker kommen',
                 'required' => false,
                 'row_attr' => ['data-appointment-form-target' => 'productionOnly'],
-            ])
-
-            ->add('appointmentTechnicians', CollectionType::class, [
+            ]);
+        if ($group === null) {
+            $builder->add('appointmentTechnicians', CollectionType::class, [
                 'entry_type' => AppointmentTechnicianType::class,
                 'label' => 'Technik',
                 'allow_add' => true,
@@ -184,14 +198,15 @@ final class AppointmentType extends AbstractType
                 'allow_delete' => true,
                 'by_reference' => false,
                 'prototype_name' => '__vol__',
-            ])
-            ->add('description', TextareaType::class, [
+            ]);
+        }
+        $builder->add('description', TextareaType::class, [
                 'label' => $staffing ? 'Notiz' : 'Beschreibung',
                 'required' => false,
                 'attr' => ['rows' => 2],
             ]);
 
-        if (!$staffing) {
+        if (!$staffing && $group === null) {
             // a performance always shows to the board; other appointments only when released
             $builder->add('boardVisible', CheckboxType::class, [
                 'label' => 'Für den Vorstand freigeben',
@@ -200,7 +215,7 @@ final class AppointmentType extends AbstractType
                 'row_attr' => ['data-appointment-form-target' => 'productionOnly'],
             ]);
         }
-        if (!$staffing && $appointment?->getId() === null) {
+        if (!$staffing && $group === null && $appointment?->getId() === null) {
             // sent out right after saving, like the requests to technicians assigned here
             $builder->add('openCall', CheckboxType::class, [
                 'label' => 'Gleich an alle Techniker:innen ausschreiben',

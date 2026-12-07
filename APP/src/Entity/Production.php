@@ -28,6 +28,15 @@ class Production extends Base
     #[ORM\Column(type: Types::INTEGER, nullable: true)]
     private ?int $externalId = null;
 
+    /** The production group account that entered it (role "Produktion"); null for the office's own. */
+    #[ORM\ManyToOne(targetEntity: User::class)]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    private ?User $owner = null;
+
+    /** Entered by a production group and not yet released by the office: stays off the website. */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $awaitingRelease = false;
+
     #[ORM\Column(length: 255)]
     private ?string $title = null;
 
@@ -566,6 +575,35 @@ class Production extends Base
     public function isTentative(): bool
     {
         return $this->tentative;
+    }
+
+    public function getOwner(): ?User
+    {
+        return $this->owner;
+    }
+
+    public function setOwner(?User $owner): static
+    {
+        $this->owner = $owner;
+
+        return $this;
+    }
+
+    public function isOwnedBy(?User $user): bool
+    {
+        return $user !== null && $this->owner !== null && $this->owner === $user;
+    }
+
+    public function isAwaitingRelease(): bool
+    {
+        return $this->awaitingRelease;
+    }
+
+    public function setAwaitingRelease(bool $awaitingRelease): static
+    {
+        $this->awaitingRelease = $awaitingRelease;
+
+        return $this;
     }
 
     public function setTentative(bool $tentative): static

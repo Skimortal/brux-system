@@ -35,13 +35,17 @@ security:
         # signed links from the open-call mails work without logging in
         - { path: ^/technik/(interesse|antwort)/, roles: PUBLIC_ACCESS }
         # technicians and the board only see their own area (and technicians the documents)
-        - { path: ^/(start$|profil$), roles: [ROLE_TECHNICIAN, ROLE_BOARD] }
-        - { path: ^/(technik|dateien/\d+$), roles: ROLE_TECHNICIAN }
+        - { path: ^/(start$|profil$), roles: [ROLE_TECHNICIAN, ROLE_BOARD, ROLE_PRODUCTION] }
+        - { path: ^/dateien/\d+$, roles: [ROLE_TECHNICIAN, ROLE_PRODUCTION] }
+        - { path: ^/technik, roles: ROLE_TECHNICIAN }
         - { path: ^/vorstand, roles: ROLE_BOARD }
-        - { path: ^/, roles: ROLE_USER }
+        - { path: ^/gruppe, roles: ROLE_PRODUCTION }
+        # production groups reach the office URLs, but ProductionGroupGuard opens only their own productions
+        - { path: ^/, roles: [ROLE_USER, ROLE_PRODUCTION] }
 
     # ROLE_TECHNICIAN: read-only technician area (all appointments, own assignments)
     # ROLE_BOARD: read-only board area (performances, events, released rehearsals)
+    # ROLE_PRODUCTION: a production group (e.g. Vorbrenner), calendar read-only, edits only its own productions
     # ROLE_USER: calendar and all day-to-day data
     # ROLE_ADMIN: deleting, rooms, users, event categories, contact categories
     # ROLE_SUPERUSER: e-mail templates, granting admin rights

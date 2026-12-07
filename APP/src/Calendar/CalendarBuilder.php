@@ -243,6 +243,11 @@ final class CalendarBuilder
         if ($tentative) {
             $meta[] = 'vielleicht';
         }
+        // entered by a production group, not yet released by the office
+        $awaiting = (bool) $performance->getProduction()?->isAwaitingRelease();
+        if ($awaiting) {
+            $meta[] = 'Freigabe offen';
+        }
         if ($performance->isCancelled()) {
             $meta[] = 'abgesagt';
         } elseif ($performance->isSoldOut()) {
@@ -272,8 +277,8 @@ final class CalendarBuilder
             reservedSeats: $performance->getSeatsTaken(),
             tentative: $tentative,
             premiere: (bool) $performance->getProduction()?->isPremiere($performance),
-            // pencilled-in productions are not the board's business yet
-            boardVisible: !$tentative,
+            // pencilled-in and unreleased productions are not the board's business yet
+            boardVisible: !$tentative && !$awaiting,
         );
     }
 

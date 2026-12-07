@@ -19,6 +19,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
+use Symfony\Component\ExpressionLanguage\Expression;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route('/vorstellungen')]
@@ -93,7 +94,8 @@ final class PerformanceController extends AbstractController
     }
 
     #[Route('/{id}/loeschen', name: 'app_performance_delete', methods: ['POST'])]
-    #[IsGranted('ROLE_ADMIN')]
+    // a production group deletes performances of its own productions (ProductionGroupGuard)
+    #[IsGranted(new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_PRODUCTION')"))]
     public function delete(ProductionEvent $performance, Request $request, EntityManagerInterface $em, FieldOwnership $ownership, WordPressPushService $push): Response
     {
         if (!$this->isCsrfTokenValid('delete-performance-' . $performance->getId(), $request->request->getString('_token'))) {

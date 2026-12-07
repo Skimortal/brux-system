@@ -41,7 +41,7 @@ final class UserType extends AbstractType
         }
 
         if (!$options['profile']) {
-            $roles = ['Vorstand (nur lesen, Veranstaltungen)' => 'ROLE_BOARD', 'Techniker:in (nur lesen, eigene Einsätze)' => 'ROLE_TECHNICIAN', 'Mitarbeit (Kalender, Daten)' => 'ROLE_USER', 'Verwaltung (Löschen, Benutzer, Räume)' => 'ROLE_ADMIN'];
+            $roles = ['Vorstand (nur lesen, Veranstaltungen)' => 'ROLE_BOARD', 'Techniker:in (nur lesen, eigene Einsätze)' => 'ROLE_TECHNICIAN', 'Produktion (trägt nur eigene Produktionen ein)' => 'ROLE_PRODUCTION', 'Mitarbeit (Kalender, Daten)' => 'ROLE_USER', 'Verwaltung (Löschen, Benutzer, Räume)' => 'ROLE_ADMIN'];
             if ($options['can_grant_superuser']) {
                 $roles['Superadmin (E-Mail-Vorlagen, Rechte)'] = 'ROLE_SUPERUSER';
             }
