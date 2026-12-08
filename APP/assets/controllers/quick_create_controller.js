@@ -43,7 +43,7 @@ export default class extends Controller {
         const rect = event.currentTarget.getBoundingClientRect();
         const date = event.currentTarget.dataset.date;
         const label = new Date(`${date}T12:00`).toLocaleDateString('de-AT', { weekday: 'short', day: 'numeric', month: 'numeric' });
-        this.show(date, '', label, rect.right - 300, rect.bottom + 8);
+        this.show(date, '', label, rect.left, rect.bottom + 8);
     }
 
     show(date, room, label, x, y, time = null) {
