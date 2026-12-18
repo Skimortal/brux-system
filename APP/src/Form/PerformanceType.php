@@ -109,7 +109,7 @@ final class PerformanceType extends AbstractType
                 'required' => false,
                 'placeholder' => false,
                 'choice_label' => static fn (EventStatus $s) => $s->label(),
-                'help' => 'Geschlossen ist z. B. eine Schulvorstellung. Abgesagt wird über die Kategorie „Abgesagt“: Dann steht die Vorstellung auf der Website und im Kalender durchgestrichen.',
+                'help' => 'Öffentlich: steht auf der Website. Geschlossen: findet statt, steht aber nicht auf der Website (z. B. Schulvorstellung). Abgesagt wird über die Kategorie „Abgesagt“: Dann steht die Vorstellung auf der Website und im Kalender durchgestrichen.',
                 'disabled' => $locked('status'),
             ])
             ->add('reservationStatus', EnumType::class, ['class' => EventReservationStatus::class, 'label' => 'Online-Reservierung', 'expanded' => true, 'required' => false, 'placeholder' => false, 'choice_label' => static fn (EventReservationStatus $s) => $s === EventReservationStatus::ACTIVE ? 'Aktiv' : 'Inaktiv', 'disabled' => $locked('reservationStatus')])
