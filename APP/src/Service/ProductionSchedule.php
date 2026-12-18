@@ -49,7 +49,7 @@ class ProductionSchedule
                 'allDay' => $performance->isAllDay(),
                 'kind' => 'Vorstellung',
                 'room' => $performance->getRoom()?->getName(),
-                'note' => $performance->isCancelled() ? 'abgesagt' : ($performance->isPencilledIn() ? 'vielleicht' : null),
+                'note' => $performance->isCancelled() ? 'abgesagt' : ($performance->isPencilledIn() ? 'vielleicht' : ($performance->isClosed() ? 'geschlossen' : null)),
                 'performance' => true,
                 'panel' => 'pe-' . $performance->getId(),
             ];

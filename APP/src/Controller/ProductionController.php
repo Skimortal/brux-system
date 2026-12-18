@@ -61,10 +61,15 @@ final class ProductionController extends AbstractController
         // posts from WordPress are split into their sections the first time they are edited here
         $content->fillSections($production);
         $form = $this->createForm(ProductionType::class, $production);
+        $wasPublished = $production->getWebsiteStatus() === 'publish';
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
             $this->keepSingleMainContact($production);
+            // once published, the texts are finished in the WordPress editor
+            if (!$wasPublished && $production->getWebsiteStatus() === 'publish') {
+                $production->setContentOnWebsite(true);
+            }
             if ($form->has('imageFile') && ($image = $form->get('imageFile')->getData()) !== null) {
                 $production->setPostThumbnailUrl($this->storeImage($image, $request, $slugger));
             }
@@ -75,7 +80,10 @@ final class ProductionController extends AbstractController
             foreach ($production->getEvents() as $performance) {
                 $performance->alignPricesWithProduction();
             }
-            $production->setContentHtml($content->render($production));
+            // texts kept in WordPress stay as they came from there
+            if (!$production->isContentOnWebsite() || !$production->isFromWordPress()) {
+                $production->setContentHtml($content->render($production));
+            }
             // entered by a production group: it belongs to the group and waits for the office
             $isNew = $production->getId() === null;
             if ($isNew && ($group = $access->currentGroup()) !== null) {

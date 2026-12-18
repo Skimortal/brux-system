@@ -10,8 +10,8 @@ enum EventStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::ACTIVE => 'Aktiv',
-            self::INACTIVE => 'Inaktiv',
+            self::ACTIVE => 'Öffentlich – steht auf der Website',
+            self::INACTIVE => 'Geschlossen – findet statt, nicht auf der Website',
         };
     }
 }

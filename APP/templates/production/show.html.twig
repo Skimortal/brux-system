@@ -61,7 +61,7 @@
         {% elseif production.lastPushError %}
             <div class="note note-danger">{{ ux_icon('lucide:triangle-alert') }}<span>Letzte Übertragung an die Website fehlgeschlagen: {{ production.lastPushError }}</span></div>
         {% endif %}
-        {{ form_start(form, {attr: {id: 'production-form', class: 'prod-form', novalidate: 'novalidate', enctype: 'multipart/form-data'}}) }}
+        {{ form_start(form, {attr: {id: 'production-form', class: 'prod-form', novalidate: 'novalidate', autocomplete: 'off', enctype: 'multipart/form-data'}}) }}
             {% set wp_locked = form.title.vars.disabled %}
             <div class="prod-col">
             <section class="card">
@@ -76,6 +76,7 @@
                     {{ form_row(form.title) }}
                     {{ form_row(form.tentative) }}
                     {{ form_row(form.websiteStatus) }}
+                    {{ form_row(form.contentOnWebsite) }}
                     {{ form_row(form.permalink) }}
                     <div class="image-field">
                         <div class="image-field-preview">
@@ -89,6 +90,9 @@
                             </div>
                         </div>
                     </div>
+                    {% if production.contentOnWebsite and production.fromWordPress and not wp_locked %}
+                        <div class="note">{{ ux_icon('lucide:globe') }}<span>Die Texte werden im WordPress-Editor gepflegt und hier beim Abgleich übernommen{% if production.syncedAt %} (zuletzt {{ production.syncedAt|de_date('d.M. HH:mm') }}){% endif %}.{% if production.permalink %} <a href="{{ production.permalink|split('/')|slice(0, 3)|join('/') }}/wp-admin/post.php?post={{ production.externalId }}&amp;action=edit" target="_blank" rel="noopener">In WordPress bearbeiten</a>{% endif %}</span></div>
+                    {% endif %}
                     {{ form_row(form.subtitle) }}
                     {% for field in [form.generalInfo, form.intro, form.description, form.pressQuotes, form.credits, form.additionalInfo, form.shortDescription] %}
                         {{ include('production/_rich_text.html.twig', {field: field, compact: true}) }}

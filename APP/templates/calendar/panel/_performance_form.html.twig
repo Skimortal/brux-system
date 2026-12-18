@@ -3,7 +3,7 @@
 {% set is_new = pe.id is null %}
 {{ form_start(f, {
     action: is_new ? path('app_performance_new') : path('app_performance_update', {id: pe.id}),
-    attr: {id: 'performance-form', class: 'form', 'data-turbo-frame': '_top', novalidate: 'novalidate'}
+    attr: {id: 'performance-form', class: 'form', 'data-turbo-frame': '_top', novalidate: 'novalidate', autocomplete: 'off'}
 }) }}
     <input type="hidden" name="_return" value="{{ return_url }}">
     {{ form_errors(f) }}

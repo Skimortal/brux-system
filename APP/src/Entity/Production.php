@@ -103,6 +103,13 @@ class Production extends Base
     #[ORM\Column(length: 20, options: ['default' => 'draft'])]
     private string $websiteStatus = 'draft';
 
+    /**
+     * The texts are edited in the WordPress editor: they are no longer sent there, but taken
+     * from there on import, so videos, galleries and formatting made there survive.
+     */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $contentOnWebsite = false;
+
     /** Notes only the administrators (the management) see, e.g. a special deal on the fee. Never sent anywhere. */
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $leadershipNotes = null;
@@ -411,6 +418,20 @@ class Production extends Base
         return null;
     }
 
+    /** The event series this production belongs to: its categories shown in the calendar, by name. */
+    public function getCalendarSeries(): ?string
+    {
+        $names = [];
+        foreach ($this->categories as $category) {
+            if ($category->isShownInCalendar() && $category->getName() !== null) {
+                $names[] = $category->getName();
+            }
+        }
+        sort($names, \SORT_NATURAL | \SORT_FLAG_CASE);
+
+        return $names !== [] ? implode(', ', $names) : null;
+    }
+
     public function getStayFrom(): ?\DateTimeImmutable
     {
         return $this->stayFrom;
@@ -455,6 +476,18 @@ class Production extends Base
     public function setWebsiteStatus(string $websiteStatus): static
     {
         $this->websiteStatus = $websiteStatus;
+
+        return $this;
+    }
+
+    public function isContentOnWebsite(): bool
+    {
+        return $this->contentOnWebsite;
+    }
+
+    public function setContentOnWebsite(bool $contentOnWebsite): static
+    {
+        $this->contentOnWebsite = $contentOnWebsite;
 
         return $this;
     }
@@ -550,7 +583,8 @@ class Production extends Base
 
     /**
      * Whether a performance is a premiere: the ones marked as such (here or as a category on
-     * the website), else the first one that is not cancelled.
+     * the website), else the first public one that is not cancelled (a closed school
+     * performance before it is no premiere).
      */
     public function isPremiere(ProductionEvent $performance): bool
     {
@@ -564,7 +598,7 @@ class Production extends Base
             if ($isMarked) {
                 $marked[] = $event;
             }
-            if (!$event->isCancelled() && $event->getStartsAt() !== null && ($first === null || $event->getStartsAt() < $first->getStartsAt())) {
+            if (!$event->isCancelled() && !$event->isClosed() && $event->getStartsAt() !== null && ($first === null || $event->getStartsAt() < $first->getStartsAt())) {
                 $first = $event;
             }
         }

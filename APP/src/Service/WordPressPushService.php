@@ -338,7 +338,8 @@ class WordPressPushService
         if ($owned('postThumbnailUrl') && !$this->isWordPressMedia($production->getPostThumbnailUrl())) {
             $payload['post_thumbnail_url'] = $production->getPostThumbnailUrl();
         }
-        if ($owned('contentHtml')) {
+        // texts kept in the WordPress editor are left alone there
+        if ($owned('contentHtml') && ($isNew || !$production->isContentOnWebsite())) {
             $payload['content_html'] = $production->getContentHtml();
         }
         if ($owned('categories')) {

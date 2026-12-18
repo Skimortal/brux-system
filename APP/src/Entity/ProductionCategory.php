@@ -25,6 +25,10 @@ class ProductionCategory extends Base
     #[ORM\Column(length: 7, nullable: true)]
     private ?string $color = null;
 
+    /** Shown before the title in the calendar, as the event series ("Kategorie: Titel"). */
+    #[ORM\Column(options: ['default' => true])]
+    private bool $shownInCalendar = true;
+
     public function getExternalId(): ?int
     {
         return $this->externalId;
@@ -69,6 +73,18 @@ class ProductionCategory extends Base
     public function setColor(?string $color): static
     {
         $this->color = $color;
+
+        return $this;
+    }
+
+    public function isShownInCalendar(): bool
+    {
+        return $this->shownInCalendar;
+    }
+
+    public function setShownInCalendar(bool $shownInCalendar): static
+    {
+        $this->shownInCalendar = $shownInCalendar;
 
         return $this;
     }

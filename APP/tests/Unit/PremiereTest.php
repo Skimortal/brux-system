@@ -2,6 +2,7 @@
 
 namespace App\Tests\Unit;
 
+use App\Entity\EventCategory;
 use App\Entity\Production;
 use App\Entity\ProductionEvent;
 use App\Enum\EventStatus;
@@ -29,8 +30,19 @@ final class PremiereTest extends TestCase
     public function testCancelledFirstPerformanceIsSkipped(): void
     {
         [$production, $first, $second] = $this->production();
+        $first->addCategory((new EventCategory())->setName('Abgesagt')->setSlug('abgesagt-event'));
+
+        self::assertTrue($first->isCancelled());
+        self::assertTrue($production->isPremiere($second));
+    }
+
+    public function testClosedFirstPerformanceIsSkippedButNotCancelled(): void
+    {
+        [$production, $first, $second] = $this->production();
         $first->setStatus(EventStatus::INACTIVE);
 
+        self::assertTrue($first->isClosed());
+        self::assertFalse($first->isCancelled());
         self::assertTrue($production->isPremiere($second));
     }
 

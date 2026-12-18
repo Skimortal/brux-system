@@ -423,12 +423,12 @@ class ProductionEvent extends Base
         return null;
     }
 
-    /** Cancelled on the website: status "inaktiv" or the category "Abgesagt". */
+    /**
+     * Cancelled: the category "Abgesagt", which the website shows struck through. The status
+     * "inaktiv" means something else, see isClosed().
+     */
     public function isCancelled(): bool
     {
-        if ($this->status?->value === 'inaktiv') {
-            return true;
-        }
         foreach ($this->categories as $category) {
             if (\in_array($category->getSlug(), ['abgesagt-event', 'abgesagt'], true)) {
                 return true;
@@ -436,6 +436,29 @@ class ProductionEvent extends Base
         }
 
         return false;
+    }
+
+    /** Closed: takes place, but not on the website (e.g. a school performance). Status "inaktiv". */
+    public function isClosed(): bool
+    {
+        return $this->status === EventStatus::INACTIVE && !$this->isCancelled();
+    }
+
+    /**
+     * Visible on the website: the production is published there and this performance has
+     * reached it, is neither closed nor only pencilled in.
+     */
+    public function isOnWebsite(): bool
+    {
+        $production = $this->production;
+
+        return $production !== null
+            && $production->getExternalId() !== null
+            && $production->getWebsiteStatus() === 'publish'
+            && !$production->isAwaitingRelease()
+            && $this->eventIndex !== null
+            && $this->status !== EventStatus::INACTIVE
+            && !$this->isPencilledIn();
     }
 
     public function isSoldOut(): bool

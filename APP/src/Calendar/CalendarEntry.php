@@ -37,6 +37,12 @@ final class CalendarEntry
         public readonly bool $premiere = false,
         /** Shown in the board's calendar subscription (performances, released appointments). */
         public readonly bool $boardVisible = false,
+        /** Takes place, but not on the website (a performance with status "inaktiv"). */
+        public readonly bool $closed = false,
+        /** Visible on the website (performances only). */
+        public readonly bool $online = false,
+        /** Event series the production belongs to, shown before its title ("Kategorie: Titel"). */
+        public readonly ?string $series = null,
     ) {
     }
 

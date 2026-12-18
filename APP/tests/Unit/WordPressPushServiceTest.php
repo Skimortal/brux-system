@@ -191,6 +191,23 @@ final class WordPressPushServiceTest extends TestCase
         self::assertSame('', $this->requests[1]['body']['description'], 'no colour clears it on the website');
     }
 
+    public function testTextsKeptInWordPressAreNotSentAgain(): void
+    {
+        $owned = ['production' => ['permalink'], 'production_event' => ['incomingTotal', 'freeSeats', 'reservations']];
+        $production = (new Production())->setTitle('Im Editor gepflegt')->setExternalId(2889)
+            ->setContentHtml('<p>alt</p>')->setContentOnWebsite(true);
+        $this->service([['success' => true, 'action' => 'updated', 'external_id' => 2889]], $owned)->pushProduction($production);
+
+        self::assertArrayNotHasKey('content_html', $this->requests[0]['body'], 'WordPress keeps what was edited there');
+        self::assertSame('Im Editor gepflegt', $this->requests[0]['body']['title']);
+
+        // a production new to WordPress takes its texts along once
+        $this->requests = [];
+        $fresh = (new Production())->setTitle('Neu')->setContentHtml('<p>neu</p>')->setContentOnWebsite(true);
+        $this->service([['success' => true, 'action' => 'created', 'external_id' => 4000]], $owned)->pushProduction($fresh);
+        self::assertSame('<p>neu</p>', $this->requests[0]['body']['content_html']);
+    }
+
     public function testRejectionIsReportedAndRecorded(): void
     {
         $production = (new Production())->setTitle('Aus WordPress')->setExternalId(1977);

@@ -102,7 +102,16 @@ final class PerformanceType extends AbstractType
                 'required' => false,
                 'help' => 'Es gibt nur eine Premiere: Wer sie hier setzt, nimmt sie der bisherigen weg. Ist keine Vorstellung markiert, gilt die erste als Premiere.',
             ])
-            ->add('status', EnumType::class, ['class' => EventStatus::class, 'label' => 'Status', 'expanded' => true, 'required' => false, 'placeholder' => false, 'choice_label' => static fn (EventStatus $s) => $s->label(), 'disabled' => $locked('status')])
+            ->add('status', EnumType::class, [
+                'class' => EventStatus::class,
+                'label' => 'Status',
+                'expanded' => true,
+                'required' => false,
+                'placeholder' => false,
+                'choice_label' => static fn (EventStatus $s) => $s->label(),
+                'help' => 'Geschlossen ist z. B. eine Schulvorstellung. Abgesagt wird über die Kategorie „Abgesagt“: Dann steht die Vorstellung auf der Website und im Kalender durchgestrichen.',
+                'disabled' => $locked('status'),
+            ])
             ->add('reservationStatus', EnumType::class, ['class' => EventReservationStatus::class, 'label' => 'Online-Reservierung', 'expanded' => true, 'required' => false, 'placeholder' => false, 'choice_label' => static fn (EventReservationStatus $s) => $s === EventReservationStatus::ACTIVE ? 'Aktiv' : 'Inaktiv', 'disabled' => $locked('reservationStatus')])
             ->add('quota', IntegerType::class, ['label' => 'Kontingent', 'required' => false, 'disabled' => $locked('quota')])
             ->add('incomingTotal', IntegerType::class, ['label' => 'Reserviert', 'required' => false, 'disabled' => $locked('incomingTotal')])

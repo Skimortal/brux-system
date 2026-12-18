@@ -250,6 +250,8 @@ final class CalendarBuilder
         }
         if ($performance->isCancelled()) {
             $meta[] = 'abgesagt';
+        } elseif ($performance->isClosed()) {
+            $meta[] = 'geschlossen';
         } elseif ($performance->isSoldOut()) {
             $meta[] = 'ausverkauft';
         }
@@ -279,6 +281,9 @@ final class CalendarBuilder
             premiere: (bool) $performance->getProduction()?->isPremiere($performance),
             // pencilled-in and unreleased productions are not the board's business yet
             boardVisible: !$tentative && !$awaiting,
+            closed: $performance->isClosed(),
+            online: $performance->isOnWebsite(),
+            series: $performance->getProduction()?->getCalendarSeries(),
         );
     }
 

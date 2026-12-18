@@ -27,13 +27,13 @@ final class ProductionCategoryController extends AbstractController
     {
         return $this->render('crud/list.html.twig', [
             'title' => 'Produktions-Kategorien',
-            'subtitle' => 'Kategorien der Produktionen wie VIP oder Kinderprogramm. Name und Farbe gehen beim Speichern auf die Website, die Farbe gilt auch im Kalender.',
+            'subtitle' => 'Kategorien der Produktionen wie VIP oder Kinderprogramm. Name und Farbe gehen beim Speichern auf die Website, die Farbe gilt auch im Kalender. Kategorien, die eine Veranstaltungsreihe sind, stehen im Kalender vor dem Produktionsnamen.',
             'crumbs' => [['label' => 'Verwaltung', 'url' => $this->generateUrl('app_settings')]],
             'new_url' => $this->generateUrl('app_production_category_new'),
-            'columns' => ['Name', 'Farbe', 'Slug'],
+            'columns' => ['Name', 'Farbe', 'Im Kalender', 'Slug'],
             'rows' => array_map(fn (ProductionCategory $c) => [
                 'url' => $this->generateUrl('app_production_category_edit', ['id' => $c->getId()]),
-                'cells' => [$c->getName(), $c->getColor() !== null ? ['swatch' => $c->getColor(), 'text' => ProductionCategoryType::COLORS[$c->getColor()] ?? $c->getColor()] : '–', $c->getSlug() ?? '–'],
+                'cells' => [$c->getName(), $c->getColor() !== null ? ['swatch' => $c->getColor(), 'text' => ProductionCategoryType::COLORS[$c->getColor()] ?? $c->getColor()] : '–', $c->isShownInCalendar() ? 'Reihe vor dem Titel' : '–', $c->getSlug() ?? '–'],
             ], $categories->findBy([], ['name' => 'ASC'])),
         ]);
     }

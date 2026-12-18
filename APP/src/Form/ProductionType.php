@@ -54,6 +54,8 @@ final class ProductionType extends AbstractType
         $production = $builder->getData();
 
         $locked = fn (string $field): bool => $this->ownership->isLocked($production, $field);
+        // texts kept in the WordPress editor are read here, not edited
+        $textsLocked = $locked('contentHtml') || ($production->isContentOnWebsite() && $production->isFromWordPress());
 
         // website content: disabled while WordPress owns it
         $builder
@@ -73,6 +75,11 @@ final class ProductionType extends AbstractType
                 'choices' => array_flip(Production::WEBSITE_STATUS_LABELS),
                 'disabled' => $locked('websiteStatus'),
             ])
+            ->add('contentOnWebsite', CheckboxType::class, [
+                'label' => 'Texte im WordPress-Editor pflegen',
+                'required' => false,
+                'help' => 'Dann überträgt das Tool Untertitel und Texte nicht mehr an die Website, sondern übernimmt sie von dort beim nächsten Abgleich. So bleiben Videos, Galerien, Textgrößen und -farben aus WordPress erhalten. Wird beim Veröffentlichen automatisch gesetzt. Wer den Haken wieder entfernt, überschreibt beim nächsten Speichern den Text auf der Website.',
+            ])
             ->add('permalink', UrlType::class, ['label' => 'Link zur Website', 'required' => false, 'default_protocol' => 'https', 'disabled' => $locked('permalink')])
             ->add('postThumbnailUrl', UrlType::class, ['label' => 'Bild-URL', 'required' => false, 'default_protocol' => 'https', 'disabled' => $locked('postThumbnailUrl')])
             ->add('imageFile', FileType::class, [
@@ -86,7 +93,7 @@ final class ProductionType extends AbstractType
             ->add('subtitle', TextType::class, [
                 'label' => 'Untertitel',
                 'required' => false,
-                'disabled' => $locked('contentHtml'),
+                'disabled' => $textsLocked,
                 'help' => 'Gruppe bzw. Künstler*in und Gattung, z. B. „von OFFTANZ Tirol | Zeitgenössischer Tanz“',
             ]);
         // sections of the website post, each a paragraph of the post template
@@ -94,7 +101,7 @@ final class ProductionType extends AbstractType
             $builder->add($field, TextareaType::class, [
                 'label' => $label,
                 'required' => false,
-                'disabled' => $locked('contentHtml'),
+                'disabled' => $textsLocked,
                 'sanitize_html' => true,
                 'sanitizer' => 'app.website_content',
                 'help' => self::HELP[$field] ?? null,

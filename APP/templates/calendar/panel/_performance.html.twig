@@ -21,7 +21,12 @@
         <img class="panel-image" src="{{ production.postThumbnailUrl }}" alt="" loading="lazy" onerror="this.remove()">
     {% endif %}
     {% if pe.cancelled %}
-        <div class="note note-danger">{{ ux_icon('lucide:circle-x') }}<span>Diese Vorstellung ist auf der Website als abgesagt markiert.</span></div>
+        <div class="note note-danger">{{ ux_icon('lucide:circle-x') }}<span>Abgesagt: steht auf der Website durchgestrichen.</span></div>
+    {% elseif pe.closed %}
+        <div class="note">{{ ux_icon('lucide:lock') }}<span>Geschlossene Vorstellung: findet statt, steht aber nicht auf der Website.</span></div>
+    {% endif %}
+    {% if pe.onWebsite %}
+        <div class="note">{{ ux_icon('lucide:globe') }}<span>Auf der Website sichtbar{% if production.permalink %} – <a href="{{ production.permalink }}" target="_blank" rel="noopener">öffnen</a>{% endif %}.</span></div>
     {% endif %}
     {% if pe.pencilledIn %}
         <div class="note">{{ ux_icon('lucide:circle-dashed') }}<span>Vielleicht{{ pe.tentative ? '' : ' (die ganze Produktion)' }}: nur vorreserviert, nicht beim Vorstand und nicht online auf der Website.</span></div>

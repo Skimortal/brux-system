@@ -182,8 +182,15 @@ class BruxApiSyncService
         $production->setExternalId($externalId);
         $takes = fn (string $field): bool => $isNew || $this->owns('production', $field);
 
-        if ($takes('websiteStatus')) {
-            $production->setWebsiteStatus(($data['post_status'] ?? 'publish') === 'draft' ? 'draft' : 'publish');
+        // published or taken back in WordPress; not while a change made here is still on its way there
+        if ($takes('websiteStatus') || $production->getLastPushError() === null) {
+            // only a published post is visible ("pending" or "future" are not yet)
+            $status = ($data['post_status'] ?? 'publish') === 'publish' ? 'publish' : 'draft';
+            if (!$isNew && $status === 'publish' && $production->getWebsiteStatus() !== 'publish') {
+                // published there: the texts are finished in the WordPress editor from now on
+                $production->setContentOnWebsite(true);
+            }
+            $production->setWebsiteStatus($status);
         }
 
         if ($takes('title')) {
@@ -195,7 +202,8 @@ class BruxApiSyncService
         if ($takes('postThumbnailUrl')) {
             $production->setPostThumbnailUrl($data['post_thumbnail_url'] ?? null);
         }
-        if ($takes('contentHtml')) {
+        $textsFromWordPress = $takes('contentHtml') || $production->isContentOnWebsite();
+        if ($textsFromWordPress) {
             $production->setContentHtml($data['content_html'] ?? null);
         }
         if ($takes('excerptHtml')) {
@@ -203,7 +211,7 @@ class BruxApiSyncService
         }
         if ($isNew) {
             $this->websiteContent->fillSections($production);
-        } elseif ($takes('contentHtml')) {
+        } elseif ($textsFromWordPress) {
             $this->websiteContent->refillSections($production);
         }
         if ($takes('categories') && isset($data['categories']) && \is_array($data['categories'])) {

@@ -4,6 +4,7 @@ namespace App\Form;
 
 use App\Entity\ProductionCategory;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\ColorType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
@@ -59,6 +60,11 @@ final class ProductionCategoryType extends AbstractType
                 'required' => false,
                 'data' => $own ? $current : '#000000',
                 'attr' => ['data-swatches-target' => 'picker', 'data-action' => 'input->swatches#pick'],
+            ])
+            ->add('shownInCalendar', CheckboxType::class, [
+                'label' => 'Als Veranstaltungsreihe im Kalender zeigen',
+                'required' => false,
+                'help' => 'Im Kalender steht die Kategorie dann vor dem Produktionsnamen, z. B. „19:30 Journalismusfest: Titel“. Für Kategorien wie Kinderprogramm oder VIP abschalten.',
             ])
             ->add('slug', TextType::class, ['label' => 'Slug', 'required' => false, 'disabled' => true, 'help' => 'Wird beim Anlegen aus dem Namen gebildet und bleibt dann gleich.'])
             ->add('externalId', IntegerType::class, ['label' => 'WordPress-ID', 'required' => false, 'disabled' => true]);
