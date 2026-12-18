@@ -62,14 +62,15 @@ final class ProductionController extends AbstractController
         $content->fillSections($production);
         $form = $this->createForm(ProductionType::class, $production);
         $wasPublished = $production->getWebsiteStatus() === 'publish';
+        $wasKeptOnWebsite = $production->isContentOnWebsite();
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
             $this->keepSingleMainContact($production);
-            // once published, the texts are finished in the WordPress editor
-            if (!$wasPublished && $production->getWebsiteStatus() === 'publish') {
-                $production->setContentOnWebsite(true);
-            }
+            // Texts typed in this form still go out with this save; from the next one on they are
+            // finished in the WordPress editor: once published, or when ticked by hand.
+            $keepOnWebsite = $production->isContentOnWebsite() || (!$wasPublished && $production->getWebsiteStatus() === 'publish');
+            $production->setContentOnWebsite($wasKeptOnWebsite && $production->isContentOnWebsite());
             if ($form->has('imageFile') && ($image = $form->get('imageFile')->getData()) !== null) {
                 $production->setPostThumbnailUrl($this->storeImage($image, $request, $slugger));
             }
@@ -95,6 +96,10 @@ final class ProductionController extends AbstractController
                 $release->notifyOffice($production);
             }
             $result = $push->pushProduction($production);
+            if ($keepOnWebsite !== $production->isContentOnWebsite()) {
+                $production->setContentOnWebsite($keepOnWebsite);
+                $em->flush();
+            }
             if ($result['status'] === 'error') {
                 $this->addFlash('warning', 'Gespeichert, aber die Übertragung an die Website ist fehlgeschlagen: ' . ($result['message'] ?? ''));
             } else {

@@ -423,7 +423,9 @@ class Production extends Base
     {
         $names = [];
         foreach ($this->categories as $category) {
-            if ($category->isShownInCalendar() && $category->getName() !== null) {
+            // a title that already starts with the series ("VORBRENNER: …") needs no prefix
+            if ($category->isShownInCalendar() && $category->getName() !== null
+                && mb_stripos(trim((string) $this->title), $category->getName()) !== 0) {
                 $names[] = $category->getName();
             }
         }

@@ -29,7 +29,10 @@ final class PerformanceStateTest extends TestCase
         self::assertFalse($performance->isOnWebsite(), 'not pushed yet');
 
         $performance->setEventIndex(0);
-        $production->setWebsiteStatus('draft');
+        $production->markPushed('Authentifizierung erforderlich');
+        self::assertFalse($performance->isOnWebsite(), 'failed push');
+
+        $production->markPushed(null)->setWebsiteStatus('draft');
         self::assertFalse($performance->isOnWebsite(), 'draft post');
     }
 
@@ -57,5 +60,9 @@ final class PerformanceStateTest extends TestCase
 
         $production->addCategory((new ProductionCategory())->setName('Brucklinn'));
         self::assertSame('Brucklinn, Journalismusfest', $production->getCalendarSeries());
+
+        $own = (new Production())->setTitle('VORBRENNER: Hit the shoe');
+        $own->addCategory((new ProductionCategory())->setName('VORBRENNER'));
+        self::assertNull($own->getCalendarSeries(), 'no "VORBRENNER: VORBRENNER: …"');
     }
 }

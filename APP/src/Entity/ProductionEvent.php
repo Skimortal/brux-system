@@ -455,6 +455,8 @@ class ProductionEvent extends Base
         return $production !== null
             && $production->getExternalId() !== null
             && $production->getWebsiteStatus() === 'publish'
+            // a failed or pending push leaves it unclear what the website shows
+            && $production->getLastPushError() === null
             && !$production->isAwaitingRelease()
             && $this->eventIndex !== null
             && $this->status !== EventStatus::INACTIVE
