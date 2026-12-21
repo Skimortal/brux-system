@@ -291,6 +291,23 @@
                         <div class="empty">Noch keine Vorstellungen.</div>
                     {% endfor %}
                 </div>
+                {% if is_granted('ROLE_ADMIN') and performances|length > 1 %}
+                    <details class="card-foot split-box">
+                        <summary>{{ ux_icon('lucide:copy') }} Termine aufteilen</summary>
+                        <form method="post" action="{{ path('app_production_split', {id: production.id}) }}" data-turbo-confirm="Die gewählten Vorstellungen werden eigene Produktionen (als Entwurf) und verschwinden hier und auf der Website bei dieser Produktion. Fortfahren?">
+                            <input type="hidden" name="_token" value="{{ csrf_token('split-production-' ~ production.id) }}">
+                            <p class="small muted">Jede gewählte Vorstellung wird eine eigene Produktion: eine Kopie mit Texten, Bild, Kategorien, Preisen und Ansprechpersonen, als Entwurf. Besetzung und Schlüssel gehen mit. Vorstellungen mit Reservierungen bleiben hier.</p>
+                            {% for pe in performances %}
+                                {% set reserved = (pe.incomingTotal ?? 0) > 0 %}
+                                <label class="check"{% if reserved %} title="Hat Reservierungen"{% endif %}>
+                                    <input type="checkbox" name="performances[]" value="{{ pe.id }}" {{ reserved ? 'disabled' }}>
+                                    {{ pe.startsAt ? pe.startsAt|de_date('EE d. MMM y') : 'ohne Datum' }}{{ pe.timeFrom ? ' · ' ~ pe.timeFrom : '' }}{% if reserved %} <span class="muted">· hat Reservierungen</span>{% endif %}
+                                </label>
+                            {% endfor %}
+                            <button class="btn btn-sm" type="submit">{{ ux_icon('lucide:copy') }} Als eigene Produktionen anlegen</button>
+                        </form>
+                    </details>
+                {% endif %}
             </section>
             <section class="card" id="termine">
                 <div class="card-head">

@@ -257,7 +257,8 @@ class WordPressPushService
         if ($result['status'] === 'success') {
             $event->setEventIndex(null);
             foreach ($production->getEvents() as $other) {
-                if ($other->getEventIndex() !== null && $other->getEventIndex() > $eventIndex) {
+                // a performance just moved to another production still sits in this collection
+                if ($other->getProduction() === $production && $other->getEventIndex() !== null && $other->getEventIndex() > $eventIndex) {
                     $other->setEventIndex($other->getEventIndex() - 1);
                 }
             }

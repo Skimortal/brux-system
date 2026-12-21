@@ -243,3 +243,9 @@ body:has(.action-bar) .page { padding-bottom: 96px; }
 .saving-note[hidden] { display: none; }
 .saving-spinner { width: 15px; height: 15px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: saving-spin .7s linear infinite; }
 @keyframes saving-spin { to { transform: rotate(360deg); } }
+
+/* production page: give ticked performances productions of their own */
+.split-box summary { cursor: pointer; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+.split-box form { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 10px; }
+.split-box form p { margin: 0; }
+.split-box .check:has(input:disabled) { cursor: not-allowed; opacity: .6; }

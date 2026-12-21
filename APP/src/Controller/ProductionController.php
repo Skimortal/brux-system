@@ -11,6 +11,7 @@ use App\Form\ProductionType;
 use App\Repository\ProductionRepository;
 use App\Service\FieldOwnership;
 use App\Service\ProductionRelease;
+use App\Service\ProductionSplitter;
 use App\Service\ProductionSchedule;
 use App\Security\ProductionAccess;
 use App\Service\WebsiteContent;
@@ -169,6 +170,48 @@ final class ProductionController extends AbstractController
         }
 
         return $this->deleteEntity($request, $em, $production, 'delete-production-' . $production->getId(), 'app_production_index', 'Produktion');
+    }
+
+    /** Gives the ticked performances productions of their own, as drafts (see ProductionSplitter). */
+    #[Route('/{id}/aufteilen', name: 'app_production_split', methods: ['POST'], requirements: ['id' => '\d+'])]
+    #[IsGranted('ROLE_ADMIN')]
+    public function split(Production $production, Request $request, FieldOwnership $ownership, ProductionSplitter $splitter): Response
+    {
+        if (!$this->isCsrfTokenValid('split-production-' . $production->getId(), $request->request->getString('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+        $ids = array_map('intval', $request->request->all('performances'));
+        $performances = array_values(array_filter(
+            $production->getEvents()->toArray(),
+            static fn ($performance) => \in_array($performance->getId(), $ids, true),
+        ));
+        if ($performances === []) {
+            $this->addFlash('warning', 'Keine Vorstellung ausgewählt.');
+
+            return $this->redirectToRoute('app_production_show', ['id' => $production->getId()], 303);
+        }
+        foreach ($performances as $performance) {
+            if ($ownership->isLocked($performance, 'date')) {
+                throw $this->createAccessDeniedException('Vorstellungen dieser Produktion werden in WordPress verwaltet.');
+            }
+        }
+
+        $result = $splitter->split($production, $performances);
+        if ($result['created'] !== []) {
+            $titles = array_map(static fn (Production $copy) => '„' . $copy->getTitle() . '“', $result['created']);
+            $this->addFlash('success', \count($titles) . ' eigene Produktion' . (\count($titles) === 1 ? '' : 'en') . ' als Entwurf angelegt: ' . implode(', ', $titles) . '. Unter Produktionen findest du sie zum Bearbeiten.');
+        }
+        foreach ($result['warnings'] as $warning) {
+            $this->addFlash('warning', $warning);
+        }
+        if ($result['stopped'] !== null) {
+            $this->addFlash('danger', 'Aufteilen angehalten. ' . $result['stopped']);
+        }
+
+        // one new production: straight to it, to give it its own title and text
+        $target = \count($result['created']) === 1 && $result['stopped'] === null ? $result['created'][0] : $production;
+
+        return $this->redirectToRoute('app_production_show', ['id' => $target->getId()], 303);
     }
 
     /** Only one contact person can be the main contact; the last one ticked wins. */

@@ -811,6 +811,62 @@ class Production extends Base
         return $this->title ?? '';
     }
 
+    /**
+     * A new production with this one's texts, image, categories, prices, technicians and
+     * contact persons, but no performances, files or link to a WordPress post: it goes to
+     * the website as a draft once pushed. Held-back and group-owned stay so.
+     *
+     * @return array{0: self, 1: \SplObjectStorage<ProductionContactPerson, ProductionContactPerson>} the copy and its contact persons by original
+     */
+    public function copyAsDraft(): array
+    {
+        $copy = clone $this;
+        $copy->id = null;
+        $copy->createdAt = null;
+        $copy->updatedAt = null;
+        $copy->externalId = null;
+        $copy->permalink = null;
+        $copy->websiteStatus = 'draft';
+        $copy->contentOnWebsite = false;
+        $copy->syncedAt = null;
+        $copy->lastPushAt = null;
+        $copy->lastPushError = null;
+        $copy->files = new ArrayCollection();
+        $copy->events = new ArrayCollection();
+        $copy->categories = new ArrayCollection($this->categories->toArray());
+
+        $copy->priceList = new ArrayCollection();
+        foreach ($this->priceList as $price) {
+            $copy->addPriceList((new ProductionPrice())
+                ->setPriceIndex($price->getPriceIndex())
+                ->setPriceLabel($price->getPriceLabel())
+                ->setCategoryLabel($price->getCategoryLabel())
+                ->setParentReserved($price->getParentReserved()));
+        }
+
+        $copy->technicians = new ArrayCollection();
+        foreach ($this->technicians as $technician) {
+            $copy->addTechnician((new ProductionTechnician())
+                ->setName((string) $technician->getName())
+                ->setEmail($technician->getEmail())
+                ->setPhone($technician->getPhone()));
+        }
+
+        $copy->contactPersons = new ArrayCollection();
+        $contacts = new \SplObjectStorage();
+        foreach ($this->contactPersons as $person) {
+            $twin = (new ProductionContactPerson())
+                ->setName((string) $person->getName())
+                ->setHauptansprechperson($person->isHauptansprechperson());
+            $twin->setEmail($person->getEmail());
+            $twin->setPhone($person->getPhone());
+            $copy->addContactPerson($twin);
+            $contacts[$person] = $twin;
+        }
+
+        return [$copy, $contacts];
+    }
+
     public function __toString(): string
     {
         return $this->getDisplayName();
