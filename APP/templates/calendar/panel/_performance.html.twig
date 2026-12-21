@@ -170,6 +170,14 @@
     {% else %}
         <a class="btn btn-sm btn-ghost" href="{{ path('app_production_show', {id: production.id, monat: pe.date ? pe.date|date('Y-m') : null}) }}" data-turbo-frame="_top">Zur Produktion</a>
     {% endif %}
+    {% if not panel.locked and is_granted('ROLE_ADMIN') and production.events|length > 1 and (pe.incomingTotal ?? 0) == 0 %}
+        <form method="post" action="{{ path('app_production_split', {id: production.id}) }}" data-turbo-frame="_top" data-turbo-confirm="Diese Vorstellung als eigene Produktion anlegen? Es entsteht ein Entwurf „{{ production.title }} – {{ pe.date ? pe.date|date('d.m.Y') }}“ mit allen Texten, Preisen und Ansprechpersonen; Besetzung und Schlüssel gehen mit.">
+            <input type="hidden" name="_token" value="{{ csrf_token('split-production-' ~ production.id) }}">
+            <input type="hidden" name="performances[]" value="{{ pe.id }}">
+            <input type="hidden" name="_return" value="{{ return_url }}">
+            <button class="btn btn-sm btn-ghost" type="submit" title="Diese Vorstellung bekommt eine eigene Produktion">{{ ux_icon('lucide:copy') }} Eigene Produktion</button>
+        </form>
+    {% endif %}
     {% if not panel.locked and (is_granted('ROLE_ADMIN') or is_granted('ROLE_PRODUCTION')) %}
         <form method="post" action="{{ path('app_performance_delete', {id: pe.id}) }}" data-turbo-frame="_top" data-turbo-confirm="Vorstellung löschen? Die Besetzung wird mitgelöscht." style="margin-left:auto">
             <input type="hidden" name="_token" value="{{ csrf_token('delete-performance-' ~ pe.id) }}">

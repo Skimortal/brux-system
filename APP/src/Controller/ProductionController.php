@@ -175,7 +175,7 @@ final class ProductionController extends AbstractController
     /** Gives the ticked performances productions of their own, as drafts (see ProductionSplitter). */
     #[Route('/{id}/aufteilen', name: 'app_production_split', methods: ['POST'], requirements: ['id' => '\d+'])]
     #[IsGranted('ROLE_ADMIN')]
-    public function split(Production $production, Request $request, FieldOwnership $ownership, ProductionSplitter $splitter): Response
+    public function split(Production $production, Request $request, FieldOwnership $ownership, ProductionSplitter $splitter, CalendarPage $page): Response
     {
         if (!$this->isCsrfTokenValid('split-production-' . $production->getId(), $request->request->getString('_token'))) {
             throw $this->createAccessDeniedException();
@@ -206,6 +206,12 @@ final class ProductionController extends AbstractController
         }
         if ($result['stopped'] !== null) {
             $this->addFlash('danger', 'Aufteilen angehalten. ' . $result['stopped']);
+        }
+
+        // from the calendar: back there, with the performance's panel open again
+        $return = (string) parse_url($request->request->getString('_return'), \PHP_URL_PATH);
+        if ($return !== '' && !str_starts_with($return, '/produktionen')) {
+            return $this->redirect($page->returnUrl($request, ['panel' => 'pe-' . $performances[0]->getId()]), 303);
         }
 
         // one new production: straight to it, to give it its own title and text
