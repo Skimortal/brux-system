@@ -175,7 +175,7 @@
             <input type="hidden" name="_token" value="{{ csrf_token('split-production-' ~ production.id) }}">
             <input type="hidden" name="performances[]" value="{{ pe.id }}">
             <input type="hidden" name="_return" value="{{ return_url }}">
-            <button class="btn btn-sm btn-ghost" type="submit" title="Diese Vorstellung bekommt eine eigene Produktion">{{ ux_icon('lucide:copy') }} Eigene Produktion</button>
+            <button class="btn btn-sm btn-ghost" type="submit" title="Diese Vorstellung bekommt eine eigene Produktion" data-turbo-submits-with="Wird angelegt …">{{ ux_icon('lucide:copy') }} Eigene Produktion</button>
         </form>
     {% endif %}
     {% if not panel.locked and (is_granted('ROLE_ADMIN') or is_granted('ROLE_PRODUCTION')) %}

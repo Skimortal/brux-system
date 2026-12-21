@@ -304,7 +304,7 @@
                                     {{ pe.startsAt ? pe.startsAt|de_date('EE d. MMM y') : 'ohne Datum' }}{{ pe.timeFrom ? ' · ' ~ pe.timeFrom : '' }}{% if reserved %} <span class="muted">· hat Reservierungen</span>{% endif %}
                                 </label>
                             {% endfor %}
-                            <button class="btn btn-sm" type="submit">{{ ux_icon('lucide:copy') }} Als eigene Produktionen anlegen</button>
+                            <button class="btn btn-sm" type="submit" data-turbo-submits-with="Wird angelegt … (fragt die Website)">{{ ux_icon('lucide:copy') }} Als eigene Produktionen anlegen</button>
                         </form>
                     </details>
                 {% endif %}
